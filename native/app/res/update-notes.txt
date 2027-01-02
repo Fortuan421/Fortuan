@@ -1,3 +1,4 @@
+v1.880 [better Look] No glow. Glow playhead line and soft light around pointer are gone, and Butterfly and Vector draw sharp dots and lines.
 v1.880 [new! Notes] Find chords in your song. One button in Chord window reads every instrument and writes chord track; ? marks a guess.
 v1.880 [better Notes] Generate starts in your song's style. Tempo, kick and bass choose it, and it says why.
 v1.880 [better Clips] Keep Going Into Drop. Your song stays as it is; hear Echo, Comes back, Thinner or All the way.

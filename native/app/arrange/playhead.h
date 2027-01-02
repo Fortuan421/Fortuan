@@ -16,7 +16,7 @@ namespace fn::ui::ph {
 struct Look {
   std::string head = "shield";  // the marker in the ruler: shield (clear, the standard), outline, tint, slim, flag, none
   std::string info = "bar";     // what the flag says: bar, time, both, part, tempo, left
-  std::string style = "logic";  // the line: logic = a hairline, hair = bold, glow
+  std::string style = "logic";  // the line: logic = a hairline, hair = bold
   SkColor color = 0xffe8eaef;
   float width = 1;
   bool clipColor = true;   // the line takes a light tint of the clip it crosses

@@ -110,17 +110,13 @@ inline SkColor white(float a) { return withAlpha(SK_ColorWHITE, a); }
 
 // a white line where the sound is now
 inline void playline(SkCanvas* c, float x, float y0, float y1, float a = .85f) { c->drawRect(SkRect::MakeLTRB(x, y0, x + 1.5f, y1), fill(white(a))); }
-// a line with a soft edge, without a blur; in the flat look the line alone
-inline void glowLine(SkCanvas* c, const SkPath& p, SkColor col, float w, float edge = .22f) {
-  if (!ui::flatLook()) c->drawPath(p, stroke(withAlpha(col, edge), w + 3));
+// the line alone: no glow in any look (Ilja, 2 Jan 2027)
+inline void sharpLine(SkCanvas* c, const SkPath& p, SkColor col, float w) {
   c->drawPath(p, stroke(col, w));
 }
-// a soft light around a spot: three rings, no blur; in the flat look the spot alone, a little larger
+// a lit spot, no light around it
 inline void spot(SkCanvas* c, float x, float y, float r, SkColor col, float a) {
-  if (ui::flatLook()) { c->drawCircle(x, y, r * 1.15f, fill(withAlpha(col, a))); return; }
-  c->drawCircle(x, y, r * 2.2f, fill(withAlpha(col, .12f * a)));
-  c->drawCircle(x, y, r * 1.5f, fill(withAlpha(col, .25f * a)));
-  c->drawCircle(x, y, r, fill(withAlpha(col, a)));
+  c->drawCircle(x, y, r * 1.15f, fill(withAlpha(col, a)));
 }
 
 // text on its baseline, align 0 left, 1 centre, 2 right of x

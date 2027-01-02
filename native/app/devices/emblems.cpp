@@ -95,16 +95,7 @@ bool drawEmblem(SkCanvas* c, const SkRect& r, const std::string& type, float rou
   for (const Layer& l : e.layers) {
     SkPaint p;
     p.setAntiAlias(true);
-    if (l.w < 0) {  // a glow: only the dark plates glow
-      if (e.plate != 0 || flat) continue;
-      const SkRect b = l.path.getBounds();
-      SkColor gc[2] = {ui::withAlpha(cols[l.col], l.alpha), ui::withAlpha(cols[l.col], 0)};
-      SkMatrix m = SkMatrix::Translate(b.centerX(), b.centerY());
-      m.preScale(b.width() / 2, b.height() / 2);
-      p.setShader(SkGradientShader::MakeRadial({0, 0}, 1, gc, nullptr, 2, SkTileMode::kClamp, 0, &m));
-      c->drawPath(l.path, p);
-      continue;
-    }
+    if (l.w < 0) continue;  // a glow in the old drawing: none in any look (Ilja, 2 Jan 2027)
     p.setStrokeCap(SkPaint::kRound_Cap);
     p.setStrokeJoin(SkPaint::kRound_Join);
     p.setStyle(l.w > 0 ? SkPaint::kStroke_Style : SkPaint::kFill_Style);

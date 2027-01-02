@@ -29,7 +29,6 @@ void card(SkCanvas* c, const PicArgs& a, SkRect r, SkColor col, const char* name
   text(c, a, name, r.left() + 6, r.top() + 11, col, 9.5f, 0, true);
   if (!sub.empty()) text(c, a, sub, r.right() - right, r.top() + 11, white(.45f), 8.5f, 2);
 }
-void glow(SkCanvas* c, const SkPath& p, SkColor col, float w) { glowLine(c, p, col, w); }
 
 // ================================================================================================= FX: two curves
 struct Curve { double y0, xm, ym, y1; };
@@ -87,7 +86,7 @@ void fxPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
   for (int i = 1; i < 8; ++i) vline(c, G.x(i / 8.), G.y0, G.y1, stroke(white(.04f), 1));
   for (int i = 1; i < 4; ++i) hline(c, G.y(i / 4.), G.x0, G.x1, stroke(white(.04f), 1));
   area(c, curvePath(G, curveOf(a.s, true)), G.x0, G.x1, G.y1, down(G.y0, G.y1, flatPage(0x38dce1f0), flatPage(0x05dce1f0)), stroke(flatPage(0x99e6e8f5), 1.3f));
-  glow(c, curvePath(G, curveOf(a.s, false)).detach(), K.c, 2);
+  sharpLine(c, curvePath(G, curveOf(a.s, false)).detach(), K.c, 2);
   text(c, a, m ? "By note (multi)" : K.name, 8, 13, K.c, 10, 0, true);
   text(c, a, m ? "each key its own effect" : "colour: pitch / filter · white: level · double-click resets", z.width() - kTwin, 13, white(.45f), 8.5f, 2);
 }
@@ -314,7 +313,7 @@ void plantPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
         const float y = yc - (float)shape(wv, x / r.width() * 2 + off) * A;
         if (x > 0) p.lineTo(r.left() + x, y); else p.moveTo(r.left(), y);
       }
-      if (u) c->drawPath(p.detach(), stroke(withAlpha(col, .22f), 1)); else glow(c, p.detach(), col, 1.6f);
+      if (u) c->drawPath(p.detach(), stroke(withAlpha(col, .22f), 1)); else sharpLine(c, p.detach(), col, 1.6f);
     }
     if (!k && v("fm", 0) > 0) text(c, a, "FM " + pct(v("fm", 0)) + " x " + fmt("%.1f", v("ratio", 2)), r.left() + 6, r.bottom() - 4, withAlpha(col, .7f), 8);
     c->drawRect(SkRect::MakeLTRB(r.right() - 4, r.bottom() - (r.height() - 16) * (float)lv, r.right() - 1, r.bottom()), fill(withAlpha(col, .85f)));
@@ -349,7 +348,7 @@ void plantPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
       const float y = yc - (float)std::sin(x / G.l.width() * clampd(rate, .25, 6) * 2 * 3.14159265) * A;
       if (x > 0) p.lineTo(G.l.left() + x, y); else p.moveTo(G.l.left(), y);
     }
-    glow(c, p.detach(), kViolet, 1.5f);
+    sharpLine(c, p.detach(), kViolet, 1.5f);
   }
   envPaint(c, a, G.e);
 }
@@ -748,7 +747,7 @@ void wavePaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
     c->drawPath(under.detach(), fill(withAlpha(wellGround(0xff07080c), 0.88f)));
     const float hsv[3] = {(float)(215 + i * 8), isNear > 0 ? .7f : .35f, isNear > 0 ? .95f : .6f};
     const SkColor col = SkHSVToColor(hsv);
-    if (isNear > 0) glow(c, p, withAlpha(col, .45f + isNear * .55f), 1.2f + isNear * 1.3f); else c->drawPath(p, stroke(withAlpha(col, .4f), 1));
+    if (isNear > 0) sharpLine(c, p, withAlpha(col, .45f + isNear * .55f), 1.2f + isNear * 1.3f); else c->drawPath(p, stroke(withAlpha(col, .4f), 1));
   }
   // how far the LFO and the envelope move it
   const double l0 = clampd(pos - v("lamt", 0) / 200 + std::min(0., v("penv", 0) / 100), 0, 1), l1 = clampd(pos + v("lamt", 0) / 200 + std::max(0., v("penv", 0) / 100), 0, 1);
@@ -759,7 +758,7 @@ void wavePaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
   for (size_t k = 0; k < now.size(); ++k) now[k] = T.w[i0][k] * (1 - fr) + T.w[i1][k] * fr;
   c->drawRect(SkRect::MakeXYWH(rx + .5f, G.H0 + .5f, rw, 56), stroke(white(.1f), 1));
   hline(c, G.H0 + 28, rx, rx + rw, stroke(white(.07f), 1));
-  if (!a.under) glow(c, wavePath(now, rx, G.H0 + 28, rw, 24).detach(), kCyan, 2);
+  if (!a.under) sharpLine(c, wavePath(now, rx, G.H0 + 28, rw, 24).detach(), kCyan, 2);
   const float top = G.H0 + 64, room = G.Hb - top - 14;
   c->drawRect(SkRect::MakeLTRB(rx + .5f, top + .5f, rx + rw, G.Hb), stroke(white(.1f), 1));
   text(c, a, "Harmonics", rx + 3, top + 10, white(.35f), 9);
@@ -796,7 +795,7 @@ void waveMove(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {  // the w
   const float fr = (float)(fp - i0), rx = G.WL + 6, rw = G.w - rx - 8, l = (float)a.heard->env(v("a", .01), v("d", .3), v("s", .7), v("r", .3));
   std::vector<float> now(T.w[i0].size());
   for (size_t k = 0; k < now.size(); ++k) now[k] = T.w[i0][k] * (1 - fr) + T.w[i1][k] * fr;
-  glow(c, wavePath(now, rx, G.H0 + 28, rw, 6 + 18 * l).detach(), kCyan, 2);
+  sharpLine(c, wavePath(now, rx, G.H0 + 28, rw, 6 + 18 * l).detach(), kCyan, 2);
   const float dx = (G.WL - 70) / (F - 1) * .45f, dy = (G.Hb - G.H0 - 58) / (F - 1), W = G.WL - 16 - dx * (F - 1);
   c->drawPath(wavePath(now, 8 + (float)fp * dx, G.Hb - 8 - (float)fp * dy, W, 22).detach(), stroke(white(.25f + .7f * l), 2));
   spot(c, G.x(pos), G.H0 + .5f, 3, kCyan, 1);
@@ -844,7 +843,7 @@ void ballPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
     const float X = G.x(i / 260.), Y = G.y(B.y(t));
     if (i) p.lineTo(X, Y); else p.moveTo(X, Y);
   }
-  glow(c, p.detach(), withAlpha(0xffffd27a, .8f), 1.4f);
+  sharpLine(c, p.detach(), withAlpha(0xffffd27a, .8f), 1.4f);
   // the struck thing: bars, a string or a skin; each landing with a ring as big as the impact
   const float KH = 10;
   if (mi == 3) c->drawLine(G.L, G.K + KH / 2, G.R, G.K + KH / 2, stroke(withAlpha(C[3][0], .75f), 1.4f));

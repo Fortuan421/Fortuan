@@ -21,7 +21,7 @@ struct PointerLook {
   int look = 0;            // 0 = the system's shapes, else a place in pointerLooks(), from 1
   int colour = 0;          // 0 = the look's own, else a place in pointerColours(), from 1
   int edge = 0;            // 0 = the look's own, 1 thin, 2 thick, 3 double
-  int see = 0;             // 1 = a soft light around it, 2 = a ring
+  int see = 0;             // above 0 = a ring around it (1 was a soft light until 2 Jan 2027)
   bool operator==(const PointerLook&) const = default;
 };
 const PointerLook& pointerLook();

@@ -20,16 +20,8 @@ int gKeyRoot = -1;       // the song's key, for the Sing Synth
 std::string gKeyScale;
 
 bool on(const V& v, const char* k) { const std::string t = v.text(k, "0"); return t == "1" || t == "true"; }
-// a light from `at`; the flat look fills the shape with one quiet colour, and draws no light over the whole picture
-SkPaint glow(SkPoint at, float r, SkColor in, SkColor mid) {
-  if (ui::flatLook()) return fill(ui::flatRun(in, SkColorSetA(mid, 0)));
-  const SkColor cs[3] = {in, mid, SkColorSetA(mid, 0)};
-  const float ps[3] = {0, .45f, 1};
-  SkPaint p;
-  p.setAntiAlias(true);
-  p.setShader(SkGradientShader::MakeRadial(at, r, cs, ps, 3, SkTileMode::kClamp));
-  return p;
-}
+// a shape filled with one quiet colour: no glow in any look (Ilja, 2 Jan 2027)
+SkPaint lit(SkColor in, SkColor mid) { return fill(ui::flatRun(in, SkColorSetA(mid, 0))); }
 SkRect oval(float cx, float cy, float rx, float ry) { return SkRect::MakeLTRB(cx - rx, cy - ry, cx + rx, cy + ry); }
 
 // ================================================================================================= Quasar: the hole, its disk, the second hole
@@ -54,7 +46,6 @@ void quasarPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
     auto m = [t](int x, int y) { return (int)(x + (y - x) * t); };
     return SkColorSetRGB(m(SkColorGetR(p), SkColorGetR(q)), m(SkColorGetG(p), SkColorGetG(q)), m(SkColorGetB(p), SkColorGetB(q)));
   };
-  if (!ui::flatLook()) c->drawRect(SkRect::MakeSize(z), glow({G.cx, G.cy}, G.Ro * 1.1f, withAlpha(out, disk ? .3f : .16f), withAlpha(out, .06f)));
   vline(c, G.cx, 24, h - 18, stroke(withAlpha(kMut, .18f), 1));
   const int lanes = disk ? 12 : 7;
   auto lane = [&](int i) { return std::pair{G.Ri + (G.Ro - G.Ri) * i / (lanes - 1), i / (float)(lanes - 1)}; };
@@ -468,7 +459,7 @@ void drawCrystal(SkCanvas* c, SkPoint o, float w, float h, float v) {
   c->save();
   c->translate(o.x(), o.y());
   const float by = .07f * h, L = -.5f * w, M = -.06f * w, R = .5f * w, sl = -.6f * h, sm = -.54f * h, sr = -.64f * h, ax = .04f * w;
-  c->drawOval(oval(0, 0, w * 1.1f, w * .5f), glow({0, 0}, w * 1.1f, withAlpha(kLilac, .1f + .4f * v), withAlpha(kLilac, .1f * v)));
+  c->drawOval(oval(0, 0, w * 1.1f, w * .5f), lit(withAlpha(kLilac, .1f + .4f * v), withAlpha(kLilac, .1f * v)));
   SkPathBuilder b;
   b.moveTo(L, 0).lineTo(M, by).lineTo(R, 0).lineTo(R, sr).lineTo(ax, -h).lineTo(L, sl).close();
   const SkPath body = b.detach();
@@ -511,7 +502,6 @@ void modeSign(SkCanvas* c, int i, SkPoint o, float s) {
 void cockpitScene(SkCanvas* c, SkSize z, const Cock& G) {  // the cabin behind it all
   const float w = z.width(), h = z.height();
   c->drawRect(SkRect::MakeSize(z), down(0, h, wellGround(0xff02030a), wellGround(0xff0b0e18)));
-  if (!ui::flatLook()) c->drawRect(SkRect::MakeSize(z), glow(G.at(320, 134), w * .5f, 0x474670c8, 0x1a233773));
   for (int i = 0; i < 5; ++i) {
     const SkRect r = oval(w / 2, h * .8f, w * (.22f + i * .166f), h * (.9f + i * .09f));
     c->drawArc(r.makeOffset(0, 1.4f), 180, 180, false, stroke(0x8c000000, 2.4f));
@@ -635,7 +625,7 @@ void cockpitPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
   const SkPoint f = G.field(), dome = G.at(320, 158), focus = G.at(320, 44);
   const float dr = 34 * G.k;
   c->drawOval(oval(f.x(), G.at(0, 70).y(), G.rx() * .74f, 4), stroke(0x595ab4e6, .8f));
-  c->drawOval(oval(f.x(), f.y(), G.rx(), G.ry()), glow(f, G.rx(), 0x4d63ccff, 0x1a63ccff));
+  c->drawOval(oval(f.x(), f.y(), G.rx(), G.ry()), lit(0x4d63ccff, 0x1a63ccff));
   c->drawOval(oval(f.x(), f.y(), G.rx(), G.ry()), stroke(0xb396d7ff, 1.2f));
   c->drawOval(oval(f.x(), f.y(), G.rx() * .55f, G.ry() * .55f), stroke(0x4096d7ff, .8f));
   const char* const lev[3] = {"a1", "a2", "a3"};
@@ -652,7 +642,7 @@ void cockpitPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
   const SkPath shell = d.detach();
   const float heat = (float)norm(v, "e115");
   c->drawPath(shell, down(dome.y() - dr, dome.y() + dr * .2f, 0x66487cd8, 0xb3142040));
-  c->drawPath(shell, glow({dome.x(), dome.y() - dr * .3f}, dr, withAlpha(0xffff9f5a, .1f + .55f * heat), withAlpha(0xffff7a3a, .15f * heat)));
+  c->drawPath(shell, lit(withAlpha(0xffff9f5a, .1f + .55f * heat), withAlpha(0xffff7a3a, .15f * heat)));
   c->drawPath(shell, stroke(0xcc78a0f0, 1));
   const float cw = 5.5f * G.k;  // the wedge of Element 115
   SkPathBuilder wedge;
@@ -721,7 +711,7 @@ void cockpitMove(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {  // th
   const float loud = (float)clampd(H.report.empty() ? H.env(.005, .3, .7, .3) : H.rep(10), 0, 1);
   const SkPoint f = G.field(), dome = G.at(320, 158), focus = G.at(320, 44);
   const float dr = 34 * G.k;
-  c->drawOval(oval(dome.x(), dome.y() - dr * .3f, dr * 1.1f, dr * .9f), glow({dome.x(), dome.y() - dr * .3f}, dr * 1.1f, withAlpha(0xffffc890, .7f * loud), withAlpha(0xffff7a3a, .25f * loud)));
+  c->drawOval(oval(dome.x(), dome.y() - dr * .3f, dr * .9f, dr * .6f), lit(withAlpha(0xffffc890, .7f * loud), withAlpha(0xffff7a3a, .25f * loud)));
   c->drawOval(oval(f.x(), f.y(), G.rx(), G.ry()), stroke(withAlpha(0xffc8ecff, loud), 1.6f));
   for (int k = 0; k < 3; ++k) {
     const float g = (float)clampd(H.rep(5 + k, -1), 0, 1);

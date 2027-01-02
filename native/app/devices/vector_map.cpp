@@ -47,8 +47,6 @@ void dots(SkCanvas* c, const SkRect& sq, const al::vmap::Par& P, int trail, floa
       c->drawLine(p, n, line);
       p = n;
     }
-    fill.setColor(withAlpha(col, al * .2f));
-    c->drawCircle(a, rad * 2.6f, fill);
     fill.setColor(withAlpha(col, al));
     c->drawCircle(a, rad, fill);
     fill.setColor(withAlpha(SK_ColorWHITE, al * .9f));

@@ -1476,7 +1476,6 @@ void LitButton::paint(SkCanvas* c, const Ctx& x) {
   const SkRRect rr = SkRRect::MakeRectXY(bounds(), x.th.radius, x.th.radius);
   // thrown shadow (no blur: a soft offset shape)
   c->drawRRect(rr.makeOffset(0, 1.5f), solid(SkColorSetARGB(70, 0, 0, 0)));
-  float g = fGlow.at(x.now);
   const bool plain = !fOn || fLampColor == x.th.onTop;  // Button draws it, with the light that falls on it
   if (fOn && fLampColor != x.th.onTop) {  // latched: the face takes the lamp's colour (Rec red, Play green...)
     SkPaint f;
@@ -1491,17 +1490,6 @@ void LitButton::paint(SkCanvas* c, const Ctx& x) {
     c->drawRRect(inset(rr, 0.5f), e);
   } else {
     Button::paint(c, x);
-  }
-  if (g > 0.01f) {  // the lamp's own glow inside the face
-    SkPaint p;
-    SkColor cs[2] = {withAlpha(fLampColor, 0.45f * g), withAlpha(fLampColor, 0)};
-    p.setShader(SkGradientShader::MakeRadial({bounds().centerX(), bounds().centerY()}, bounds().width() * 0.6f, cs,
-                                             nullptr, 2, SkTileMode::kClamp));
-    p.setBlendMode(SkBlendMode::kPlus);
-    c->save();
-    c->clipRRect(rr, true);
-    c->drawRect(bounds(), p);
-    c->restore();
   }
   if (!plain) lit.edge(bounds(), x.th.radius, true);  // lit by the other lamps (its own lights no edge of itself)
 }
