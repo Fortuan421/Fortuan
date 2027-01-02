@@ -1461,6 +1461,7 @@ void Window::paintMarks(SkCanvas* c, double now) {
     const SkColor cs[] = {0, 0, SkColorSetA(SK_ColorBLACK, (U8CPU)std::lround(200 * a))};
     const float pos[] = {0, 0.45f, 1};
     SkPaint p;
+    // no glow: all but the pointer gets darker, "Show pointer"
     p.setShader(SkGradientShader::MakeRadial(fPtr, 130, cs, pos, 3, SkTileMode::kClamp));
     c->drawRect(SkRect::MakeWH(fSize.width(), fSize.height()), p);
   }

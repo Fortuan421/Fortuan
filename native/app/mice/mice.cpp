@@ -30,6 +30,7 @@ SkColor lit(SkColor c, float t) { return t > 0 ? mixed(c, SK_ColorWHITE, t) : mi
 SkColor thin(SkColor c, float a) { return SkColorSetA(c, (U8CPU)std::lround(std::clamp(a, 0.f, 1.f) * 255)); }
 SkPaint solid(SkColor c) { SkPaint p; p.setAntiAlias(true); p.setColor(c); return p; }
 SkPaint pen(SkColor c, float w) { SkPaint p = solid(c); p.setStroke(true); p.setStrokeWidth(w); p.setStrokeJoin(SkPaint::kRound_Join); return p; }
+// no glow: shadows and the edge of a mouse drawing
 SkPaint soft(SkPaint p, float s) { p.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, s)); return p; }
 std::string lower(std::string s) {
   for (char& c : s) c = (char)std::tolower((unsigned char)c);
@@ -169,6 +170,7 @@ void Picture::draw(SkCanvas* c, const SkRect& box, bool lightPage) const {
       const SkColor cs[] = {(lit(fLook[3], 0.62f)), (lit(fLook[3], 0.08f)), (fLook[3]), (lit(fLook[3], -0.72f))};
       const float at[] = {0, 0.22f, 0.5f, 1};
       SkPaint p = solid(SK_ColorBLACK);
+      // no glow: the round side of a ball
       p.setShader(SkGradientShader::MakeRadial({b.left() + b.width() * 0.36f, b.top() + b.height() * 0.3f}, b.width() * 0.72f, cs, at, (int)std::size(cs), SkTileMode::kClamp));
       c->drawPath(q.path, p);
       continue;
@@ -198,6 +200,7 @@ void Picture::draw(SkCanvas* c, const SkRect& box, bool lightPage) const {
     const SkColor cs[] = {(thin(SK_ColorWHITE, white ? 0.5f : 0.17f)), (thin(SK_ColorWHITE, 0))};
     SkPaint p = solid(SK_ColorBLACK);
     const float r = std::min(all.width(), all.height());
+    // no glow: light that falls on the mouse
     p.setShader(SkGradientShader::MakeRadial({all.centerX() - r * 0.12f, all.top() + all.height() * 0.34f}, r * 0.52f, cs, nullptr, (int)std::size(cs), SkTileMode::kClamp));
     c->drawRect(all, p);
   }

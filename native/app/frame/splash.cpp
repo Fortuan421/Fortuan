@@ -69,6 +69,7 @@ namespace {
 constexpr SkColor kNight = 0xff06091a;   // colour: the card, the same in every theme
 constexpr SkColor kBand = 0xff090d22;    // colour: the band under it
 constexpr SkColor kEdge = 0xff2c3574;    // colour: the line between them
+// no glow: a colour, for Fortuan OS's start picture
 constexpr SkColor kGlow = 0xff4a56c8;    // colour: the light behind the logo
 constexpr SkColor kSign = 0xffc3cbff;    // colour: a lit sign
 constexpr SkColor kPale = 0xffc3cbf4;    // colour: the version and the status
@@ -208,6 +209,7 @@ class SplashView : public View {
     const SkScalar stops[3] = {0, 0.45f, 1};
     SkPaint lit;
     lit.setDither(true);
+    // no glow: Fortuan OS's start picture, Ilja's pick of 28 Dec 2026
     lit.setShader(SkGradientShader::MakeRadial(mid, 330 * u, light, stops, 3, SkTileMode::kClamp));
     c->drawRect(SkRect::MakeLTRB(L, T, R, foot), lit);
 

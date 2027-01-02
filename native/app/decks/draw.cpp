@@ -34,8 +34,9 @@ SkPaint edge(SkColor c, float w) {
   p.setStrokeWidth(w);
   return p;
 }
-SkPaint soft(SkColor c, float sigma) {
-  SkPaint p = fillP(c);
+SkPaint shadow(float alpha, float sigma) {
+  SkPaint p = fillP(withAlpha(SK_ColorBLACK, alpha));
+  // no glow: dark shadows
   p.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, sigma));
   return p;
 }
@@ -102,7 +103,7 @@ void drawCap(SkCanvas* c, const Model& m, const Control& k) {
       }
       return;
     }
-    c->drawOval(r.makeOutset(3, 3).makeOffset(0, r.width() * 0.05f), soft(withAlpha(SK_ColorBLACK, 0.55f), r.width() * 0.05f));
+    c->drawOval(r.makeOutset(3, 3).makeOffset(0, r.width() * 0.05f), shadow(0.55f, r.width() * 0.05f));
     c->drawOval(r.makeOutset(2, 2), fillP(0xff060607));  // colour: the real device and its screen, no theme changes them
     c->drawOval(r, down(r, shade(cap, 0.12f), shade(cap, -0.3f)));
     if (k.part == Part::Dial && !k.px) knurl(c, r, cap);
@@ -128,7 +129,7 @@ void drawBody(SkCanvas* c, const Model& m, bool light) {
   const SkRect all = SkRect::MakeWH(m.w, m.h);
   const float k = std::max(m.w, m.h) / 500;
   const SkRRect s = around(all, std::min(m.corner, std::min(m.w, m.h) / 2));
-  c->drawRRect(s.makeOffset(0, 7 * k), soft(withAlpha(SK_ColorBLACK, light ? 0.3f : 0.55f), 9 * k));
+  c->drawRRect(s.makeOffset(0, 7 * k), shadow(light ? 0.3f : 0.55f, 9 * k));
   c->drawRRect(s, down(all, shade(m.body, 0.13f), shade(m.body, -0.14f)));
   {
     SkRRect in = s;
@@ -224,7 +225,7 @@ void drawControl(SkCanvas* c, const Ctx& x, const Model& m, int control, const F
   const SkColor cap = k.light && k.round ? 0xff222327 : k.part == Part::Ring ? m.body : m.cap;  // colour: the real device and its screen, no theme changes them
   if (k.light && !f.text.empty()) {
     const SkColor on = 0xff000000 | (lightOf(f, false) & 0xffffff);
-    c->drawRRect(shapeOf(k), soft(withAlpha(on, f.on ? 0.8f : 0.35f), k.r.height() * 0.16f));
+    c->drawRRect(shapeOf(k), fillP(withAlpha(on, f.on ? 0.3f : 0.12f)));  // the key's own face is lit, nothing around it
     c->drawRRect(shapeOf(k), edge(on, k.round ? 3.f : 2.f));
   }
   if (k.part == Part::Ring) return;  // the wheel is on it; its name stands in the line of help

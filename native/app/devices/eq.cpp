@@ -472,12 +472,12 @@ void EqGraph::draw(SkCanvas* c, const SkRect& in, const PicArgs& a) {
     const std::vector<SkPoint> sum = line(fSum, out);
     if (!lean) {
       // light at the picture's top and bottom, nearly none at the middle line
-      auto glow = [&](float y) {
+      auto shade = [&](float y) {
         const float span = y < zero ? zero - in.top() : in.bottom() - zero;
         const float t = std::clamp(std::fabs(y - zero) / std::max(1.f, span), 0.f, 1.f);
         return withAlpha(0xffffd27a, .01f + .13f * t);
       };
-      ui::areaUnder(c, sum.data(), sum.size(), zero, glow);
+      ui::areaUnder(c, sum.data(), sum.size(), zero, shade);
       if (!ui::flatLook()) ui::polyline(c, sum, 5, withAlpha(0xffffd27a, .2f));
     }
     ui::polyline(c, sum, 2, 0xffffd27a);

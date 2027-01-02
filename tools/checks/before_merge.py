@@ -10,7 +10,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 CHECKS = [
     'tools/checks/check_windows_names.py', 'tools/checks/check_files.py', 'tools/bugs/check_threads.py',
     'tools/native-app/check_notes.py', 'tools/native-app/check_icon.py', 'tools/native-app/check_clear.py',
-    'tools/native-app/check_colours.py', 'tools/native-app/check_capitals.py',
+    'tools/native-app/check_colours.py', 'tools/native-app/check_glow.py', 'tools/native-app/check_capitals.py',
     'tools/checks/check_dial_tips.py', 'tools/checks/check_commit_messages.py',
     'tools/checks/check_better.py', 'tools/checks/check_ci_needs.py',
 ]

@@ -129,6 +129,7 @@ sk_sp<SkImage> shadeOf(bool light) {
   const SkRRect card = SkRRect::MakeRectXY(SkRect::MakeWH(kShadeSide, kShadeSide).makeInset(kShade, kShade), 10, 10);
   auto soft = [&](float sigma, float off, float alpha) {
     SkPaint p = fillOf(SkColorSetARGB((int)std::lround(255 * alpha), 0, 0, 0));
+    // no glow: the dark shadow under a device
     p.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, sigma));
     c.drawRRect(card.makeOffset(off, off), p);
   };

@@ -13,7 +13,6 @@
 #include "include/core/SkRRect.h"
 #include "include/core/SkSurface.h"
 #include "include/core/SkVertices.h"
-#include "include/effects/SkGradientShader.h"
 
 namespace fn::ui {
 namespace {
@@ -108,14 +107,9 @@ void Genie::paintOverlay(SkCanvas* c, const Ctx& x) {
   if (!fPic) return;
   if (const float g = glow(fSec, fIn, (float)fTimes.in, (float)fTimes.settle); g > 0.004f) {
     const SkRect b = fTo;
-    const float R = b.width() * 1.1f;
-    const SkColor cs[2] = {withAlpha(kLight, 0.26f * g), withAlpha(kLight, 0)};
-    SkPaint p;
+    SkPaint p;  // the button itself gets brighter, nothing shines around it (Ilja, 2 Jan 2027)
     p.setAntiAlias(true);
     p.setBlendMode(SkBlendMode::kPlus);
-    p.setShader(SkGradientShader::MakeRadial(b.center(), R, cs, nullptr, 2, SkTileMode::kClamp));
-    c->drawCircle(b.center(), R, p);
-    p.setShader(nullptr);
     p.setColor(withAlpha(kLight, 0.22f * g));
     c->drawRRect(SkRRect::MakeRectXY(b, 4, 4), p);
   }

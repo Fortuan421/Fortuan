@@ -111,6 +111,7 @@ class Lit {
   // the buttons from here on stand on a row in its track's colour (null: on the panel); rim: a lit one has a white edge
   void dress(const Theme* t, bool rim = true) { fDress = t; fRim = rim; }
   void ready();
+  // no glow: draws nothing while kGlow is 0
   void halo(const SkRect& area, float strength = 1);  // the glow around the view's own lamps; strength < 1 = a quieter place (the Mixer)
   void button(const SkRect& r, Face f);
   // the light on a raised control's edge; on = its face is lit itself (its own light drowns most of what falls on it)

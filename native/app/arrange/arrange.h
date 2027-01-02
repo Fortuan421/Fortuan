@@ -2821,6 +2821,7 @@ class ArrRuler : public View {
   int takes(SkPoint p) const;  // what a press there takes: 1 / 2 the loop's start / end, 3 its band, kPh the playhead, 0 the ruler itself
   void drawSmart(SkCanvas* c, const Ctx& x);  // smart_loop.cpp
   LoopGlow fGlow;        // the loop's ends and band under the pointer or in the hand
+  // no glow: the loop's line itself gets lighter
   void glowAt(int at);
   double fPpb0 = 0;
   float fY0 = 0;

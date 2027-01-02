@@ -21,6 +21,7 @@ void light(SkCanvas* c, float x, float y, float r, SkColor color, float a) {
   if (a <= 0 || r <= 0) return;
   const SkColor cs[2] = {color, SK_ColorBLACK};
   SkPaint p;
+  // no glow: pictures for the audience, not a light of the app
   p.setShader(SkGradientShader::MakeRadial({x, y}, r, cs, nullptr, 2, SkTileMode::kClamp));
   p.setAlphaf(std::min(1.f, a));
   p.setBlendMode(SkBlendMode::kPlus);
