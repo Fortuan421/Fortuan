@@ -579,7 +579,7 @@ class ArrangeScreen : public View, public ClipsHost {
   std::function<void(float)> onWebVolume;
   bool webOpen = false;
   void webShows(bool runs, bool open, bool allowed, float volume);  // the slider stands there while it runs
-  std::function<bool()> onCarryVersions;        // Keep Going Into Drop: the ways to choose from (false: none to show)
+  std::function<bool(const char*)> onWays;      // versions to choose from, asked of the assistant in these words (false: it cannot now)
   std::function<void()> onSamples;                       // the Browser button: the devices dock's browser
   void soundChanged(bool reload);
   // sections.cpp / section_mixes.cpp

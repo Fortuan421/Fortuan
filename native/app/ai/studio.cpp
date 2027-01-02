@@ -258,7 +258,7 @@ std::string Studio::keep(int i) {
   if (i < 0 || i >= (int)s->v.size()) return "Say which one to keep, for example “keep A”.";
   pick(i);
   const std::string out = "Kept " + letter(i) + " " + fSet.v[(size_t)i].name + ".";
-  if (fSet.kind == "carry") {  // what is chosen comes first next time
+  if (fSet.kind == "carry" || fSet.kind == "ways") {  // what is chosen comes first next time
     frame::Json picks = ai.frame.prefs.get("carry.picks");
     const std::string& id = fSet.v[(size_t)i].id;
     picks.set(id, frame::Json(picks.getNum(id) + 1));

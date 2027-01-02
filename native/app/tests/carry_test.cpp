@@ -169,6 +169,41 @@ int main() {
     const fm::Value c = w.clips(0).back(), ns = c.get("notes");
     check(std::fabs(c.get("start").num() - 32) < 1e-6 && ns.size() == 8 && ns.at(7).get("v").num() < ns.at(0).get("v").num() / 4, "echo: starts at the drop and fades");
   }
+  {
+    // other ways for the marked part itself: one idea each, nothing outside it changes
+    auto s = load();
+    auto notes = [](RangeWork& w, double a, double b, double* top = nullptr) {
+      int n = 0;
+      for (const fm::Value& c : w.clips(0)) {
+        const fm::Value ns = c.get("notes");
+        for (size_t i = 0; i < ns.size(); ++i) {
+          const double at = c.get("start").num() + ns.at(i).get("s").num();
+          if (at < a - 1e-6 || at >= b - 1e-6) continue;
+          ++n;
+          if (top) *top = std::max(*top, ns.at(i).get("p").num());
+        }
+      }
+      return n;
+    };
+    const RangeSel r{16, 32, {0}, {}};
+    RangeWork breath(*s, s->value());
+    check(otherWay(breath, {8, 24, {0}, {}}, "breath", {}) && notes(breath, 23, 24) == 0 && notes(breath, 0, 32) == 30, "breath: the last beat is silent");
+    check(!otherWay(breath, r, "breath", {}), "no breath where the last beat is silent already");
+    RangeWork back(*s, s->value());
+    check(otherWay(back, r, "back", {}) && notes(back, 16, 24) == 0 && notes(back, 24, 31) == 7 && notes(back, 0, 16) == 16, "comes back: silent first half");
+    RangeWork oct(*s, s->value());
+    double top = 0;
+    check(otherWay(oct, r, "octave", {}) && notes(oct, 24, 31, &top) == 7 && top == 75, "octave: the second half is up");
+    RangeWork none(*s, s->value());
+    check(!otherWay(none, r, "octave", {0}) && !otherWay(none, r, "thin", {}), "no octave for drums, nothing to thin in quarter notes");
+    RangeWork jump(*s, s->value());
+    double high = 0;
+    check(otherWay(jump, r, "jump", {}) && notes(jump, 16, 31, &high) == 15 && high >= 72, "jumps: the same notes, a few an octave up");
+    RangeWork swap(*s, s->value());
+    check(otherWay(swap, r, "swap", {0}) && notes(swap, 16, 32) == 15 && notes(swap, 17.5, 17.6) == 1 && notes(swap, 16, 17) == 1, "swapped hits: same count, the downbeat stays");
+    RangeWork wrong(*s, s->value());
+    check(!otherWay(wrong, r, "swap", {}) && !otherWay(wrong, r, "jump", {0}), "swaps are for drums, jumps are not");
+  }
   std::printf("%d failed\n", gFails);
   return gFails ? 1 : 0;
 }

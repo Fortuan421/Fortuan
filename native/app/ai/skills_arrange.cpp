@@ -811,6 +811,15 @@ Value carried(const song::Song& s, const song::RangeWork& w) {
   return e.build();
 }
 
+// what was chosen before comes first, and what was asked for before that
+void chosenFirst(Studio& st, std::vector<Variant>& v, const std::string& asked) {
+  const frame::Json picks = st.ai.frame.prefs.get("carry.picks");
+  std::stable_sort(v.begin(), v.end(), [&](const Variant& x, const Variant& y) {
+    auto rank = [&](const Variant& o) { return (o.id == asked ? 1e9 : 0) + picks.getNum(o.id); };
+    return rank(x) > rank(y);
+  });
+}
+
 std::string carry(Studio& st, const WishAsk& q) {
   song::Song* s = st.song();
   if (!s) return "Open a song first.";
@@ -841,14 +850,38 @@ std::string carry(Studio& st, const WishAsk& q) {
                      rise ? "rise" : "hold", carried(*s, w)});
   }
   if (set.v.empty()) return why;
-  // what was chosen before comes first, and what was asked for before that
-  const frame::Json picks = st.ai.frame.prefs.get("carry.picks");
-  std::stable_sort(set.v.begin(), set.v.end(), [&](const Variant& x, const Variant& y) {
-    auto rank = [&](const Variant& v) { return (q.rising && v.id == "rise" ? 1e9 : 0) + picks.getNum(v.id); };
-    return rank(x) > rank(y);
-  });
+  chosenFirst(st, set.v, q.rising ? "rise" : "");
   st.did("Carried build over", "The drop usually resets the sound. Carrying one part straight through keeps the flow while the rest changes around it.");
   return st.make(std::move(set), said) + st.why();
+}
+
+// "other ways": the marked part done differently, in place, one idea each, heard beside the user's own
+std::string otherWays(Studio& st) {
+  song::Song* s = st.song();
+  song::RangeSel r;
+  if (!s) return "Open a song first.";
+  if (!st.ai.bridge.markedRange || !st.ai.bridge.markedRange(r) || r.tracks.empty()) return "Mark a part first: drag a range over its tracks.";
+  const Edit base(s->value());
+  std::set<int> drums;
+  for (int t : r.tracks)
+    if (t < (int)base.tracks.size() && (isKit(base.tracks[(size_t)t]) || isDrumRole(roleOf(base.tracks[(size_t)t])))) drums.insert(t);
+  VariantSet set;
+  set.kind = "ways";
+  set.title = "Other ways";
+  set.off = s->value();
+  set.keepOff = true;
+  struct Way { const char *id, *name, *note; };
+  static const Way ways[] = {{"breath", "Breath", "last beat silent"}, {"back", "Comes back", "silent first half"},
+                             {"thin", "Thinner", "finest notes out, softer"},
+                             {"octave", "Octave up", "second half higher"},
+                             {"jump", "Jumps", "a few notes an octave up"}, {"swap", "Swapped hits", "a few drum hits trade places"}};
+  for (const Way& k : ways) {
+    song::RangeWork w(*s, set.off);
+    if (song::otherWay(w, r, k.id, drums)) set.v.push_back({k.name, k.note, k.id, carried(*s, w)});
+  }
+  if (set.v.empty()) return "Nothing to change in the marked part: it has no notes.";
+  chosenFirst(st, set.v, "");
+  return st.make(std::move(set), "");
 }
 
 // what sets the marked part apart from the stretch before it (at the song's start: after it), each ready to carry on alone
@@ -942,6 +975,7 @@ std::string rule(Studio& st, const std::string& text) {
       q.rising = rx(s, "\\bkeeps? (?:on )?(?:rising|building|climbing)\\b");
       return carry(st, q);
     }
+    if (rx(s, "\\bother ways\\b")) return otherWays(st);
     if (rx(s, "\\bmore of (?:this|that|it)\\b|\\b(?:i )?(?:like|love) this(?: part)?\\b.*\\b(?:more|longer|again)\\b|\\bmake this (?:part )?longer\\b")) return moreOfThis(st);
   }
   const bool mixy = rx(s, "\\bsidechain|\\bduck|\\bpump|\\bglue\\b");
@@ -1006,7 +1040,7 @@ void addArrangeSkills(Studio& st) {
   Skill s;
   s.id = "arrange";
   s.title = "Arranging";
-  s.menu = {{"Arrange", "Marked part", "Keep going into drop"}, {"Arrange", "Marked part", "Keep rising into drop"}, {"Arrange", "Marked part", "More of this"},
+  s.menu = {{"Arrange", "Marked part", "Keep going into drop"}, {"Arrange", "Marked part", "Keep rising into drop"}, {"Arrange", "Marked part", "More of this"}, {"Arrange", "Marked part", "Other ways for this part"},
             {"Arrange", "Transitions", "Transition into bar 17"}, {"Arrange", "Transitions", "Add a 2 bar fill into bar 9"}, {"Arrange", "Transitions", "Filter sweep into bar 17"},
             {"Arrange", "Transitions", "Silence gap before bar 17"}, {"Arrange", "Transitions", "Tape stop and fill into bar 17"}, {"Arrange", "Transitions", "Riser and crash into bar 17"},
             {"Arrange", "Variations", "Make a B version"}, {"Arrange", "Variations", "Make a B version with a rhythm shift"}, {"Arrange", "Variations", "Make a B version with inverted chords"},

@@ -5,6 +5,7 @@
 // its end: the last pattern of each track goes on without a gap, and its knobs stay where the build ended instead of being
 // reset by the new part.
 #pragma once
+#include <set>
 #include <string>
 
 #include "song/range_work.h"
@@ -30,6 +31,12 @@ bool carryOn(RangeWork& w, const RangeSel& r, double until, bool rise, CarryDone
 bool carryEcho(RangeWork& w, const RangeSel& r, double until);  // only the last beat echoes on and fades
 bool carryBack(RangeWork& w, const RangeSel& r, double until);  // silent at the drop, back after up to 4 bars
 bool carryThin(RangeWork& w, const RangeSel& r, double until);  // carried with its off-beat notes left out, softer
+
+// other ways for a marked part itself, in place, one idea each: "breath" (last beat silent), "back" (first half silent),
+// "thin" (the finest notes out, softer), "octave" (second half up; not drums),
+// "jump" (a few notes an octave up, every two bars alike; not drums), "swap" (half beats trade places; drums only). Nothing that changes the speed (Ilja).
+// drums: the tracks that are kits. False: nothing here would change
+bool otherWay(RangeWork& w, const RangeSel& r, const std::string& id, const std::set<int>& drums);
 
 // what was done, in words
 std::string carrySaid(const Song& s, const CarryDone& d, double b, bool rise);

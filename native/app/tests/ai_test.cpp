@@ -350,6 +350,50 @@ void skillsTest(const std::string& dir, const std::string& out) {
     reset();
   }
 
+  {  // clicked as a person does it: the range menu's entries open their versions, the own song stays until one is chosen
+    ui::Window& W = r.win();
+    for (const auto& [entry, title] : {std::pair<const char*, const char*>{"Keep Going Into Drop", "Keep going"}, {"Other Ways", "Other ways"}}) {
+      a.clear();
+      std::string row;
+      for (const auto& t : s->tracks) if (t.name == "Bass") row = t.id + "|";
+      const std::string was = text(root());  // the bass, its first four bars
+      r.app->arrangement()->setRange({0, 16, row, row});
+      r.settle();
+      r.app->arrangement()->rangeMenu({400, 200});
+      r.settle();
+      ui::View* item = nullptr;
+      for (ui::View* l : W.layers()) if (!item) item = r.find(l, entry);
+      check(item != nullptr, std::string("the range menu has ") + entry);
+      if (!item) continue;
+      const SkRect at = item->winRect();
+      r.press({at.centerX(), at.centerY()});
+      r.waitJobs(60);
+      const std::string said = a.messages().empty() ? std::string() : a.messages().back().text;
+      check(said.find(title) != std::string::npos && said.find("Your own is on") != std::string::npos && text(root()) == was, std::string(entry) + " offers versions: " + said.substr(0, 200));
+      r.shot(std::string("versions-") + (entry[0] == 'K' ? "keep-going" : "other-ways"));
+      ui::View* b = nullptr;
+      std::function<void(ui::View*)> walk = [&](ui::View* v) {
+        if (v->hidden()) return;
+        if (!b && v->describe().rfind("A  ", 0) == 0) b = v;  // "A  Echo"
+        for (auto& k : v->children()) walk(k.get());
+      };
+      walk(W.root());
+      for (ui::View* l : W.layers()) walk(l);
+      check(b != nullptr, std::string(entry) + " has a button for A");
+      if (b) {
+        const SkRect br = b->winRect();
+        r.press({br.centerX(), br.centerY()});
+        r.waitJobs(60);
+        check(text(root()) != was, std::string(entry) + ": pressing A puts that version on");
+        r.app->arrangement()->undo();
+        check(text(root()) == was, std::string(entry) + ": one undo brings the own song back");
+      }
+      r.app->arrangement()->setRange({});
+      r.closeAll();
+      reset();
+    }
+  }
+
   {  // one song key everywhere: what was chosen wins over what the notes suggest
     const std::string guessed = ask("What key is this?");
     fm::Value k;

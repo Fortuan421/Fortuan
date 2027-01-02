@@ -14,6 +14,7 @@ building into the drop, and on the drop it stays at the build and keeps going").
 | Wish | Where | Code |
 |---|---|---|
 | Keep Going Into Drop | range menu; "keep this synth going into the drop". Your own stays on; versions to hear: Echo, Comes back, Thinner, All the way | song/carry.{h,cpp} |
+| Other Ways | range menu; "other ways for this part". The marked part in place, your own stays on: Breath (last beat silent), Comes back (silent first half), Thinner, Octave up, Jumps (a few notes an octave up), Swapped hits (drums). Never a speed change (Ilja). Only what would change something is offered | song/carry.{h,cpp} |
 | Keep Rising Into Drop | range menu; "keep it rising" (version B by words) | song/carry.{h,cpp} |
 | More of this | "more of this": A repeats the marked time; B and on carry just what stands out in it | ai/skills_arrange.cpp |
 

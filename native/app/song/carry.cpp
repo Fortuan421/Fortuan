@@ -318,6 +318,78 @@ bool carryThin(RangeWork& w, const RangeSel& r, double until) {
   return gone > 0;  // nothing left out: it would be All The Way again, only softer
 }
 
+bool otherWay(RangeWork& w, const RangeSel& r, const std::string& id, const std::set<int>& drums) {
+  const double bar = w.s.barBeats(r.a), len = r.b - r.a;
+  const double half = std::min(4 * bar, std::floor(len / bar / 2 + kEps) * bar), end = r.b - 1;
+  bool changed = false;
+  for (int t : r.tracks) {
+    if (id == "octave" && drums.count(t)) continue;
+    auto heard = [&](const Value& c, double s) { return s >= std::max(r.a, startOf(c)) - kEps && s < std::min(r.b, endOf(c)) - kEps; };
+    // the finest grid used here: thinning takes that one out (16ths, else the off-beat 8ths)
+    double grid = 1;
+    for (const Value& c : w.clips(t)) {
+      const Value ns = c.get("notes");
+      if (muted(c) || !ns.isArr()) continue;
+      for (size_t i = 0; i < ns.size(); ++i) {
+        const double s = startOf(c) - num(c.get("off")) + num(ns.at(i).get("s"));
+        if (!heard(c, s)) continue;
+        if (std::fabs(s * 2 - std::round(s * 2)) > 0.02) grid = 0.5;
+        else if (std::fabs(s - std::round(s)) > 0.02 && grid != 0.5) grid = 0.99;
+      }
+    }
+    for (Value& c : w.clips(t)) {
+      const Value ns = c.get("notes");
+      if (muted(c) || !ns.isArr() || startOf(c) >= r.b - kEps || endOf(c) <= r.a + kEps) continue;
+      const double at = startOf(c) - num(c.get("off"));
+      std::vector<Value> out;
+      bool here = false;
+      for (size_t i = 0; i < ns.size(); ++i) {
+        Value n = ns.at(i);
+        const double s = at + num(n.get("s"));
+        if (!heard(c, s)) { out.push_back(n); continue; }
+        if (id == "breath" && len >= 2) {
+          if (s >= end - kEps) { here = true; continue; }
+          if (s + num(n.get("l")) > end + kEps) { n = with(n, "l", Value::num(end - s)); here = true; }
+        } else if (id == "back" && half >= bar - kEps) {
+          if (s < r.a + half - kEps) { here = true; continue; }
+        } else if (id == "thin" && grid < 1) {
+          const double step = grid == 0.5 ? 2 : 1;  // keep 8ths, or keep the beats
+          if (std::fabs(s * step - std::round(s * step)) > 0.02) { here = true; continue; }
+          n = with(n, "v", Value::num(num(n.get("v"), 0.8) * 0.7));
+        } else if (id == "swap" && drums.count(t)) {
+          // half beats trade places, the same ones every two bars, on every drum; the downbeat stays
+          const int h = (int)std::floor(std::fmod(s - r.a, 2 * bar) * 2 + kEps);
+          static const int pair[][2] = {{2, 3}, {9, 12}, {14, 15}};
+          for (const auto& p : pair) {
+            if (h != p[0] && h != p[1]) continue;
+            const double to = s + ((h == p[0] ? p[1] : p[0]) - h) * 0.5;
+            if (to < std::min(r.b, endOf(c)) - kEps && to >= std::max(r.a, startOf(c)) - kEps) {
+              n = with(n, "s", Value::num(num(n.get("s")) + (to - s)));
+              here = true;
+            }
+          }
+        } else if (id == "jump" && !drums.count(t)) {
+          // a few notes an octave up, the same places every two bars: the same notes, the same speed
+          const int h = (int)std::floor(std::fmod(s - r.a, 2 * bar) * 2 + kEps);
+          if ((h == 3 || h == 4 || h == 7 || h == 11 || h == 12 || h == 15) && num(n.get("p"), 60) + 12 <= 127) {
+            n = with(n, "p", Value::num(num(n.get("p"), 60) + 12));
+            here = true;
+          }
+        } else if (id == "octave" && s >= r.a + len / 2 - kEps && num(n.get("p"), 60) + 12 <= 127) {
+          n = with(n, "p", Value::num(num(n.get("p"), 60) + 12));
+          here = true;
+        }
+        out.push_back(n);
+      }
+      if (!here) continue;
+      c = with(c, "notes", fm::makeArr(std::move(out)));
+      if (c.find("rg")) c = fm::objWithout(fm::objWithout(c, K("rg")), K("rgL"));  // this copy is its own now
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 std::string carrySaid(const Song& s, const CarryDone& d, double b, bool rise) {
   const double bar = s.barBeats(b);
   auto n = [](int v, const char* one, const char* more) { return std::to_string(v) + " " + (v == 1 ? one : more); };
