@@ -88,8 +88,19 @@ class Benchmark {
   bool fRunning = false, fIn = false;
 };
 
-// The Performance window: live numbers (refreshed once a second by one wake), Copy report, Run benchmark.
-ui::View* openPerformance(ui::Window& w, PerfRecorder& r, std::function<ReportHeader()> header,
-                          std::function<void()> runBenchmark);
+// What the screens add to the Performance test window: the tests it can run and the reports collected for Fortuan.
+struct PerfPage {
+  std::vector<std::string> tests;                   // what "Run test" can do, by name
+  std::function<void(int test, bool trace)> run;
+  bool canTrace = false;                            // an Instruments trace can be recorded (Mac)
+  std::function<std::string()> found;               // one line: how many reports are collected
+  std::function<std::string()> foundText;           // all that would be sent, "" = nothing
+  std::function<void()> sendFound;
+};
+class Prefs;
+// The one Performance test window: pick a test and run it, live numbers (refreshed once a second by one wake), Copy report,
+// and the reports collected for Fortuan. Every line is always there, so nothing moves.
+ui::View* openPerformance(ui::Window& w, PerfRecorder& r, Prefs& prefs, std::function<ReportHeader()> header, PerfPage page,
+                          std::function<void()> cpuBox);
 
 }  // namespace fn::frame

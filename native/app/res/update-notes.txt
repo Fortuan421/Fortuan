@@ -1,3 +1,5 @@
+v1.878 [better Speed] One performance test. One window: pick a quick or full test, see live numbers, send what was collected.
+v1.878 [better Speed] Quiet performance reports. Nothing pops up over the Mixer. Tick the box to send them together, at most every 3 days.
 v1.878 [better Playing] Keys answer sooner. 1 to 2.6 ms less wait on average. Even timing in Settings, Audio keeps the exact spacing you played.
 v1.878 [fixed Browser] One guess at key for all. Sample fit and assistant no longer name two keys under a long held note.
 v1.878 [fixed Mixer] Notices leave its buttons free. A, B, Ref and close stay in view while notices come and go.

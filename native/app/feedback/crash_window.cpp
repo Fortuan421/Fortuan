@@ -34,10 +34,10 @@ std::filesystem::path waiting(AppCore& app) {
 
 }  // namespace
 
-void send(AppCore& app, const std::string& body, const std::string& said) {
+void send(AppCore& app, const std::string& body, const std::string& said, std::function<void(int)> done, bool keep) {
   std::error_code ec;
   if (!app.ai() || !app.ai()->http) return;
-  { std::ofstream f(waiting(app), std::ios::binary | std::ios::trunc); f << body; }  // first of all: the app may close or crash again
+  if (keep) { std::ofstream f(waiting(app), std::ios::binary | std::ios::trunc); f << body; }  // first of all: the app may close or crash again
   ai::HttpRequest r;
   r.method = "POST";
   r.url = server + "/api/crashes";
@@ -45,16 +45,16 @@ void send(AppCore& app, const std::string& body, const std::string& said) {
   r.timeoutS = 15;
   r.headers = {{"Cache-Control", "no-cache"}, {"Content-Type", "application/json"}};
   AppCore* a = &app;
-  app.ai()->work([http = app.ai()->http.get(), r, a, said](ai::Jobs::Cancel) -> std::function<void()> {
+  app.ai()->work([http = app.ai()->http.get(), r, a, said, done, keep](ai::Jobs::Cancel) -> std::function<void()> {
     const ai::HttpResponse got = http->send(r);
     const int status = got.status;
     // What the server calls the report, unreadable: a later version can say that it is fixed (trouble.cpp)
     const std::string id = status / 100 == 2 ? frame::Json::parse(got.body).get("id") : "";
     const std::string mark = id.empty() ? "" : ai::sha256(id.data(), id.size()).substr(0, 12);
-    return [a, status, said, mark] {
+    return [a, status, said, mark, done, keep] {
       const bool sent = status / 100 == 2;
       std::error_code ec;
-      if (sent || status == 400 || status == 413) std::filesystem::remove(waiting(*a), ec);  // one that is refused is not sent for ever
+      if (keep && (sent || status == 400 || status == 413)) std::filesystem::remove(waiting(*a), ec);  // one that is refused is not sent for ever
       if (!mark.empty()) {
         frame::Json l = a->frame().prefs.get("reports.sent");
         if (l.type != frame::Json::Arr) l = frame::Json::array();
@@ -63,6 +63,7 @@ void send(AppCore& app, const std::string& body, const std::string& said) {
         a->frame().prefs.set("reports.sent", l);
       }
       if (!said.empty()) a->frame().notices.post(sent ? said : "Report not sent. Fortuan tries again at next start", sent ? 1 : 2, frame::Notices::Loud);
+      if (done) done(status);
     };
   });
 }
@@ -172,8 +173,8 @@ void installCrash(AppCore& app) {
     std::ifstream f(waiting(*a), std::ios::binary);
     const std::string body((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     f.close();
-    // it waits because somebody pressed Send (or chose Always); a report of sound gaps waits here too, and has its own setting
-    const bool may = body.find("\"kind\":\"late\"") != std::string::npos || body.find("\"kind\":\"slow\"") != std::string::npos ? a->frame().prefs.text("trouble.reports") != "never" : a->frame().prefs.text("crash.reports") != "never";
+    // it waits because somebody pressed Send (or chose Always); a report of sound gaps that waits here is from an older version
+    const bool may = body.find("\"kind\":\"late\"") != std::string::npos || body.find("\"kind\":\"slow\"") != std::string::npos ? a->frame().prefs.flag("trouble.auto") : a->frame().prefs.text("crash.reports") != "never";
     if (!body.empty() && may) send(*a, body, "");
     sayFixed(*a);
   };

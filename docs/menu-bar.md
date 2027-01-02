@@ -572,12 +572,9 @@ Made from the list in native/app/core/menu_bar.cpp, do not edit by hand: `fortua
 - Why No Sound? `help.noSound`
 - Send Feedback… `help.feedback`
 
-- Run Performance Test… `help.benchmark`
+- Performance Test… `view.performance`
 - Performance
-  - Performance… `view.performance`
   - Performance Settings… `settings.performance`
-  - Performance Test, Light Only… `help.benchmarkLight`
-  - Performance Test with an Instruments Trace… `help.benchmarkTrace`
   - Stop Performance Test `help.benchmarkStop`
   - Show Frame Rate `view.hud`
   - CPU and Frame Box `view.cpu`

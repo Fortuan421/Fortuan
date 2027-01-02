@@ -100,6 +100,7 @@ class AppFrame {
   std::function<double()> engineLoad;   // the sound engine's load in %, as the CPU meter shows it (-1 or unset = no engine)
   std::function<double()> upsampleMs;   // what upsampling to the sound card adds to the delay (0 = off)
   std::function<int()> engineBlock;     // samples the sound card takes at once, as it really runs (0 = not known)
+  PerfPage perfPage;                                            // the Performance test window's tests and reports (AppCore)
   std::function<std::vector<std::string>()> engineLines;        // report lines from the engine (CPU, heaviest tracks)
   std::function<std::vector<BenchStep>()> benchmarkSteps;       // set by the screens that exist
   ui::Window& window() { return fWin; }

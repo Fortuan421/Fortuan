@@ -225,8 +225,7 @@ void testPlaceLinks(const std::string& out) {
         "Running Settings link unfolds the same window");
   settings = layer("settings");
 
-  const bool heat = findSetting("help.heatTest") != nullptr;
-  const char* settingId = heat ? "help.heatTest" : "help.benchmark";
+  const char* settingId = "help.checkUpdates";
   const SettingRow* row = findSetting(settingId);
   r.fr().cmds.add({settingId, "Linked test action", "Help", "", Key::Unknown, 0, [&] { ++actions; }});
   const std::string url = std::string("fortuan://go/settings/") + settingId;

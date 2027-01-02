@@ -754,7 +754,6 @@ const std::map<std::string, Entry>& table() {
       {"help.showFolder", {"Settings folder", [](const P& p) { p.folder(-13, -8, 26, 18); p.ring(0, 2.5f, 3.4f, p.t.bg, 1.6f); }}},
       {"help.resetAll", {"Reset every setting…", [](const P& p) { p.turn(0, 0, 9, p.rec, 1.8f); }}},
       {"help.whatsNew", {"What is new", [](const P& p) { for (int i = 0; i < 4; ++i) { const float a = i * 0.7854f; p.line(-std::cos(a) * (i % 2 ? 5 : 10), -std::sin(a) * (i % 2 ? 5 : 10), std::cos(a) * (i % 2 ? 5 : 10), std::sin(a) * (i % 2 ? 5 : 10), p.unit, 1.6f); } p.dot(13, -8, 1.6f, p.unit); }}},
-      {"view.cpu", {"CPU box", [](const P& p) { p.box(-8, -8, 16, 16, p.face, 2.5f); p.box(-4, -4, 8, 8, p.acc, 1.5f); for (int i = 0; i < 3; ++i) for (float s : {-1.f, 1.f}) { p.line(-5 + i * 5, s * 8, -5 + i * 5, s * 11.5f, p.lo, 1.3f); p.line(s * 8, -5 + i * 5, s * 11.5f, -5 + i * 5, p.lo, 1.3f); } }}},
       // ------------------------------------------------------------------------------------------------ rows whose sign once was
       // only the one of their kind (an arrow for every button, a gauge for every bar): a picture says which row it is (25 Dec 2026)
       {"help.checkUpdates", {"", [](const P& p) { p.arrow(0, -10, 0, 3, p.acc, 4, 1.8f); p.poly({{-10, 3}, {-10, 9}, {10, 9}, {10, 3}}, p.hi, 1.6f); }}},
@@ -847,8 +846,7 @@ const std::map<std::string, Entry>& table() {
       {"export.fileName", {"", [](const P& p) { p.text("A", -7, 6, 15, p.hi, true); p.line(4, -8, 4, 8, p.acc, 1.7f); p.line(1.5f, -8, 6.5f, -8, p.acc, 1.5f); p.line(1.5f, 8, 6.5f, 8, p.acc, 1.5f); }}},
       {"file.export", {"", [](const P& p) { p.sheet(-13, -10, 16, 20); p.arrow(-3, 0, 15, 0, p.acc, 4, 1.8f); }}},
       {"file.exportStemsOnly", {"", [](const P& p) { static const SkColor a[3] = {kTrack, kOrange, kGreen}; for (int i = 0; i < 3; ++i) p.box(-15, -9 + i * 7, 14, 4.6f, p.dim(a[i], 1), 1.5f); p.arrow(3, 0, 16, 0, p.acc, 4, 1.8f); }}},
-      {"view.performance", {"", [](const P& p) { p.sheet(-9, -11, 18, 22); p.poly({{-6, 5}, {-2, 0}, {1, 3}, {6, -4}}, p.ok, 1.6f); }}},
-      {"help.benchmark", {"", [](const P& p) { p.arc(0, 4, 11, 180, 180, p.lo, 2.4f); p.line(0, 4, 6, -3, p.acc, 2); p.dot(0, 4, 2, p.hi); }}},
+      {"view.performance", {"", [](const P& p) { p.arc(0, 4, 11, 180, 180, p.lo, 2.4f); p.line(0, 4, 6, -3, p.acc, 2); p.dot(0, 4, 2, p.hi); }}},
       {"arrange.zoomSpeed", {"", [](const P& p) { p.magnifier(-7, -2, 6.5f, p.hi); for (int i = 0; i < 3; ++i) p.line(8, -6 + i * 5, 17 - i * 2, -6 + i * 5, p.acc, 1.5f); }}},
       {"arrange.snap", {"", [](const P& p) { for (int i = 0; i < 4; ++i) p.line(-15 + i * 10, -10, -15 + i * 10, 10, i == 1 ? p.acc : p.lo, 1.4f); p.box(-5, -4, 17, 8, p.trk, 1.5f); }}},
       {"rec.early", {"", [](const P& p) { p.wave(-17, 2, 0, 6, 2, p.lo); p.dot(10, 0, 5.5f, p.rec); }}},

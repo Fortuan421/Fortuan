@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Credit must be kept: ADDITIONAL-TERMS.md (GPLv3 section 7).
 #include "frame/perf.h"
+#include "frame/store.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -158,18 +159,57 @@ bool Benchmark::tick(double now) {
 namespace {
 class PerfView : public Box {
  public:
-  PerfView(PerfRecorder& r, std::function<ReportHeader()> hdr, std::function<void()> bench)
-      : Box(Box::Panel2, 8, true), fRec(r), fHdr(std::move(hdr)) {
+  PerfView(PerfRecorder& r, Prefs& prefs, std::function<ReportHeader()> hdr, PerfPage page, std::function<void()> cpuBox)
+      : Box(Box::Panel2, 8, true), fRec(r), fPrefs(prefs), fHdr(std::move(hdr)), fPage(std::move(page)) {
     width(640).padding(16).gap(10);
     outset = 14;
-    addFloatPill(this, "Performance");
-    fText = add<Label>("", 2, Label::Lab);
+    addFloatPill(this, "Performance test");
+    View* top = add<View>();
+    top->row().gap(8).alignItems(1);
+    top->add<Label>("Test", 2, Label::Ink);
+    fKind = top->add<Button>(testName(), [this] { pick(); });
+    fKind->drop();
+    fKind->width(300);
+    top->add<View>()->grow();
+    Button* run = top->add<Button>("Run test", [this] {
+      if (!fPage.run) return;
+      const auto go = fPage.run;
+      const int k = test();
+      const bool trace = fPage.canTrace && fPrefs.flag("perf.trace");
+      window()->closeLayer(this);
+      go(k, trace);
+    });
+    run->setOn(true);
+    run->setEnabled(!fPage.tests.empty());
+    View* opts = add<View>();
+    opts->row().gap(7).alignItems(1);
+    tick(opts, "performance.hud", "Frame-rate read-out");
+    if (fPage.canTrace) tick(opts, "perf.trace", "Instruments trace (needs Xcode)");
+    opts->add<View>()->grow();
+    if (cpuBox) opts->add<Button>("CPU box", [this, cpuBox] { window()->closeLayer(this); cpuBox(); });
+    fScroll = add<ScrollView>();
+    fScroll->height(190);
+    fScroll->content()->padding(8);
+    fText = fScroll->content()->add<Label>("", 2, Label::Lab);
     fText->table();  // a report in columns made with spaces
-    View* row = add<View>();
-    row->row().gap(8).justify(2);
-    row->add<Button>("Copy report", [this] { window()->host().setClipboardText(makeReport(fHdr(), fRec)); window()->notify("Report copied", 1); });
-    if (bench) row->add<Button>("Run benchmark", [this, bench] { window()->closeLayer(this); bench(); });
-    row->add<Button>("Close", [this] { window()->closeLayer(this); })->setOn(true);
+    add<Label>("Reports for Fortuan", 2, Label::Ink, 600);
+    View* autoRow = add<View>();
+    autoRow->row().gap(7).alignItems(1);
+    fAuto = tick(autoRow, "trouble.auto", "Send performance reports automatically");
+    autoRow->add<View>()->grow();
+    autoRow->add<Label>("Sent together, at most every 3 days", 1, Label::Lab)->oneLine();
+    View* foundRow = add<View>();
+    foundRow->row().gap(8).alignItems(1);
+    fFound = foundRow->add<Label>("", 2, Label::Lab);
+    fFound->oneLine();
+    foundRow->add<View>()->grow();
+    fShow = foundRow->add<Button>("Show", [this] { fShowing = !fShowing; fScroll->scrollTo(0); refresh(); });
+    fShow->width(110);
+    fSend = foundRow->add<Button>("Send now", [this] { if (fPage.sendFound) fPage.sendFound(); refresh(); });
+    View* foot = add<View>();
+    foot->row().gap(8).justify(2);
+    foot->add<Button>("Copy report", [this] { window()->host().setClipboardText(shown()); window()->notify("Report copied", 1); });
+    foot->add<Button>("Close", [this] { window()->closeLayer(this); });
     refresh();
   }
   bool key(const KeyEvent& e) override {
@@ -180,24 +220,66 @@ class PerfView : public Box {
   Label* text() const { return fText; }
 
  private:
-  void refresh() {
+  Toggle* tick(View* row, const char* id, const char* words) {
+    const std::string key = id;
+    Toggle* t = row->add<Toggle>(fPrefs.flag(key), [this, key](bool on) { fPrefs.set(key, Json(on)); });
+    row->add<Label>(words, 1, Label::Lab)->oneLine();
+    return t;
+  }
+  int test() const {
+    const int n = (int)fPage.tests.size();
+    return n ? std::clamp((int)fPrefs.number("perf.test"), 0, n - 1) : 0;
+  }
+  std::string testName() const { return fPage.tests.empty() ? "No test in this build" : fPage.tests[test()]; }
+  void pick() {
+    std::vector<ui::MenuItem> items;
+    for (int i = 0; i < (int)fPage.tests.size(); ++i) {
+      ui::MenuItem m;
+      m.label = fPage.tests[i];
+      m.check = true;
+      m.checked = i == test();
+      m.run = [this, i] { fPrefs.set("perf.test", Json((double)i)); fKind->setText(testName()); };
+      items.push_back(std::move(m));
+    }
+    if (items.empty()) return;
+    const SkRect r = fKind->winRect();
+    openMenu(*window(), std::move(items), {r.left(), r.bottom() + 2}, this);
+  }
+  // the live numbers, or all that a send would carry
+  std::string shown() const {
+    if (fShowing) return fPage.foundText ? fPage.foundText() : "";
     ReportHeader h = fHdr ? fHdr() : ReportHeader{};
-    PerfSummary s = fRec.lastSeconds(10);
-    std::string t = s.line() + "\n\n";
+    std::string t = fRec.lastSeconds(10).line() + "\n\n";
     for (auto& g : fRec.segments()) t += g.line() + "\n";
-    if (fRec.segments().empty()) t += "No benchmark run yet.\n";
     for (auto& e : h.extra) t += e + "\n";
-    fText->setText(t);
+    return t;
+  }
+  void refresh() {
+    const bool any = fPage.foundText && !fPage.foundText().empty();
+    if (!any) fShowing = false;
+    fFound->setText(fPage.found ? fPage.found() : "Nothing collected");
+    fShow->setText(fShowing ? "Live numbers" : "Show");
+    fShow->setEnabled(any);
+    fSend->setEnabled(any);
+    if (fAuto->on() != fPrefs.flag("trouble.auto")) fAuto->setOn(fPrefs.flag("trouble.auto"), false);
+    fText->setText(shown());
     if (window()) wakeAt(window()->now() + 1.0);  // one wake a second while open (idle frames are not drawn)
   }
   PerfRecorder& fRec;
+  Prefs& fPrefs;
   std::function<ReportHeader()> fHdr;
-  Label* fText;
+  PerfPage fPage;
+  Label *fText, *fFound;
+  Button *fKind, *fShow, *fSend;
+  Toggle* fAuto;
+  ScrollView* fScroll;
+  bool fShowing = false;
 };
 }  // namespace
 
-View* openPerformance(Window& w, PerfRecorder& r, std::function<ReportHeader()> header, std::function<void()> runBenchmark) {
-  auto v = std::make_unique<PerfView>(r, std::move(header), std::move(runBenchmark));
+View* openPerformance(Window& w, PerfRecorder& r, Prefs& prefs, std::function<ReportHeader()> header, PerfPage page,
+                      std::function<void()> cpuBox) {
+  auto v = std::make_unique<PerfView>(r, prefs, std::move(header), std::move(page), std::move(cpuBox));
   PerfView* p = v.get();
   p->winId = "performance";
   p->floats = true;

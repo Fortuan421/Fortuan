@@ -61,7 +61,15 @@ void installCrash(AppCore& app);  // the question after a crash, and its report 
 
 
 // ---- trouble.cpp: sound gaps and slow pictures, reported if the person wants it, and "the crash you reported is fixed"
-void send(AppCore& app, const std::string& body, const std::string& said);  // to the server; `said` = the notice when it arrived, "" = none
+// to the server; `said` = the notice when it arrived, "" = none. keep = it waits in a file for the next start if it does not
+// arrive. done gets the server's status.
+void send(AppCore& app, const std::string& body, const std::string& said, std::function<void(int status)> done = {}, bool keep = true);
+// Sound gaps and slow pictures are only collected. With "Send performance reports automatically" on they go together, at
+// most every 3 days and never within an hour of the last trouble; else "Send now" in the Performance test window sends them.
+std::string foundLine(AppCore& app);  // "2 collected", "Nothing collected"
+std::string foundText(AppCore& app);  // all that would be sent, "" = nothing
+void sendFound(AppCore& app, bool byHand);
+extern std::function<double()> wallClock;  // seconds since 1970; tests put their own here
 void installTrouble(AppCore& app);
 void troubleFrame(AppCore& app, double cpuMs);  // after every drawn picture; costs two additions
 void sayFixed(AppCore& app);                    // once: a crash this computer reported has its repair in this version

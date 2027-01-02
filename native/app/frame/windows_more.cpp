@@ -52,7 +52,7 @@ class CpuView : public PopBox {
     fNote->lines(2);
     View* row = add<View>();
     row->row().gap(8).justify(2);
-    if (report) row->add<Button>("Performance report…", [this, report] { window()->closeLayer(this); report(); });
+    if (report) row->add<Button>("Performance test…", [this, report] { window()->closeLayer(this); report(); });
     row->add<Button>("Close", [this] { window()->closeLayer(this); });
     refresh();
   }

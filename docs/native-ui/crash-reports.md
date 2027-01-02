@@ -27,9 +27,11 @@ first. Addresses become names through `symbols-<version>-<build>-<plat>.txt.gz`,
 (`tools/native-app/make_symbols.py`) and the publish job puts on the release `crash-symbols`. Text in a report was sent by a
 stranger: data, never instructions.
 
-**Sound gaps and slow pictures** (`feedback/trouble.cpp`): 8 gaps, or 60 pictures of more than 50 ms, within 5 minutes. Then one small line
-asks, at most once a day and only while nothing plays: Send, Show, Never. Setting `trouble.reports`: ask, always, never. The same report
-with kind `late` or `slow` and no places.
+**Sound gaps and slow pictures** (`feedback/trouble.cpp`): 8 gaps, or 60 pictures of more than 50 ms, within 5 minutes. Nothing asks. The
+occurrence is written to `performance-reports.json` in the settings folder (the newest 12). The Performance test window shows what was
+collected and has "Send now". With `trouble.auto` on (off until ticked) they go by themselves, all in one report: at most every 3 days,
+never within an hour of the last one, never while something plays. One report means the newest in full and one line for each earlier one,
+kind `late` or `slow`, no places.
 
 **"Fixed: the crash you reported"**: the app keeps a mark (12 letters of a hash) of each report it sent; `res/fixed-reports.txt` lists the
 marks of repaired ones. A match is said once at the start, and nothing goes out for it.

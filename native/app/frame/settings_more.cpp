@@ -225,12 +225,10 @@ void addMoreSettings(std::vector<SettingTab>& t) {
   }
   if (R* r = row(t, "export.truePeak")) r->label = "Safety limiter on the export (true peak: catches peaks above −1 dBTP)";
   // ---- Help: the new windows have rows too (so Settings search finds them)
-  // each where it is looked for (Ilja, 24 Dec 2026; they were the last rows of the Developer tab): the update notes with the updates, the CPU box with the other things that measure
+  // each where it is looked for (Ilja, 24 Dec 2026; they were the last rows of the Developer tab): the update notes with the updates
   {
     R b; b.kind = R::Action; b.id = "help.whatsNew"; b.label = "What is new"; b.hint = "Update notes"; b.keywords = "update release notes changes";
-    R c; c.kind = R::Action; c.id = "view.cpu"; c.label = "CPU and frame box"; c.hint = "Small live read-out of fps, UI ms and dropped frames"; c.keywords = "cpu load performance";
     after(t, "help.checkUpdates", b);
-    after(t, "help.benchmark", c);
   }
   // ---- Ilja, 25 Dec 2026: six things the other DAWs' settings had and Fortuan could not do
   front(t, "arrange", {

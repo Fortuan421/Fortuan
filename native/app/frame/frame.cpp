@@ -516,7 +516,9 @@ void AppFrame::showPerformance() {
     fWin.raise(layer, true);
     return;
   }
-  openPerformance(fWin, perf, [this] { return reportHeader(); }, [this] { cmds.run("help.benchmark"); });
+  PerfPage page = perfPage;
+  if (page.tests.empty() && benchmarkSteps) { page.tests = {"Benchmark"}; page.run = [this](int, bool) { cmds.run("help.benchmark"); }; }
+  openPerformance(fWin, perf, prefs, [this] { return reportHeader(); }, std::move(page), [this] { cmds.run("view.cpu"); });
 }
 
 void AppFrame::registerCommands() {
@@ -641,7 +643,9 @@ void AppFrame::registerCommands() {
   C("view.closeWindows", "Close all floating windows", "View", [this] {
       for (View* l : fWin.layers()) fWin.closeLayer(l);
     });
-  C("view.performance", "Performance…", "View", [this] { showPerformance(); }, Key::Unknown, 0, "cpu gpu fps report");
+  C("view.performance", "Performance test…", "View", [this] { showPerformance(); }, Key::Unknown, 0, "cpu gpu fps report benchmark speed dropout");
+  prefs.define("perf.test", Json(0.0));
+  prefs.define("perf.trace", Json(false));
   C("view.hud", "Frame-rate read-out", "View", [this] { prefs.set("performance.hud", Json(!prefs.flag("performance.hud"))); }, Key::H, kPrimary | kShift)
       .checked = [this] { return prefs.flag("performance.hud"); };
   addScaleLab(*this, fHost, fWin);  // the ruler, sizes in whole pixels, how sharp things are drawn
