@@ -10,12 +10,12 @@ namespace fn::ctl {
 
 void MidiSystem::deliver(const std::string& id, const MidiIn& m, int64_t at) {
   MidiEventTime when(at);
+  MidiSoundedBy sounded(m.sounded.get());
   if (m.b.empty()) {
     if (onNoteMove) onNoteMove(id, m.move);
     return;
   }
   MidiFineValue fine(m.fine);
-  MidiSoundedBy sounded(m.sounded.get());
   if (onMmc && isMmcTransport(m.b.data(), m.b.size()) && onMmc(id, m.b.data(), m.b.size())) return;
   const auto& f = isSyncMessage(m.b.data(), m.b.size()) ? onSync : onMessage;
   if (f) f(id, m.b.data(), m.b.size());

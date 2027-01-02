@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
+#include <utility>
 #include <vector>
 
 #include "ctl/midi.h"
@@ -31,13 +33,33 @@ class Fingers {
   Mpe mpe;
   bool channels() const { return mpe.use != Mpe::Off && (mpe.use == Mpe::Always || mpe.known || fSaid || fShown); }  // each finger on its own
 
+  bool names() const { return fNotes && mpe.use != Mpe::Off && !channels(); }
+
+  // MIDI 2.0: one note moves. A note that sounds already plays on as it is, the next ones have a finger each
+  void moveNamed(const MidiNoteMove& mv) {
+    if (mpe.use == Mpe::Off || channels()) return;
+    fNotes = true;
+    const int i = holder(mv.ch, mv.note);
+    Finger& f = i >= 0 ? fFingers[i] : fNext[mv.ch << 7 | mv.note];  // before its note: where that one begins
+    if (mv.kind == MidiNoteMove::Reset) { f.bend = 0; f.press = 0; f.slide = .5f; f.slides = f.presses = false; }
+    else if (mv.kind == MidiNoteMove::Bend) f.bend = (float)(mv.v * fNoteRange);
+    else if (mv.kind == MidiNoteMove::Pitch) f.bend = (float)mv.v;
+    else if (mv.kind == MidiNoteMove::Slide) { f.slide = (float)mv.v; f.slides = true; }
+    if (i < 0) return;
+    sendBend(i);
+    // Avoid applying the low-pressure gain to a note that has never sounded with pressure.
+    if (mv.kind == MidiNoteMove::Reset && f.sentPress >= 0) sendPress(i);
+    if (mv.kind == MidiNoteMove::Reset || f.slides) sendSlide(i);
+  }
+
   // a channel message; v: its value, -1..1 for a bend, else 0..1. True = it was a finger's, or the controller's own setup
   bool read(int ch, int c, int d1, int d2, float v, bool fine) {
     if (setup(ch, c, d1, d2)) return true;
     if (!channels() && mpe.use != Mpe::Off) shows(ch, c, d1, d2);
-    return channels() && (ch != fMaster || c == 0xE0) && finger(ch, c, d1, d2, v, fine);
+    if (channels()) return (ch != fMaster || c == 0xE0) && finger(ch, c, d1, d2, v, fine);
+    return names() && readNamed(ch, c, d1, d2, v);
   }
-  void letGo() { for (int i = 0; i < 16; ++i) end(i); }
+  void letGo() { for (int i = 0; i < 16; ++i) end(i); fNext.clear(); }
 
  protected:
   virtual std::vector<Track> targets() = 0;  // the tracks a new finger plays
@@ -102,6 +124,49 @@ class Fingers {
   float fNoteRange = 48;  // semitones: MIDI 2.0, one note's own bend
 
  private:
+  bool releaseNamed(int ch, int note) {
+    const int i = holder(ch, note);
+    if (i < 0) return false;
+    end(i);
+    return true;
+  }
+
+  // MIDI 2.0: the notes of one channel, each with a finger of its own
+  bool readNamed(int ch, int c, int d1, int d2, float v) {
+    if (c == 0xE0) { hand(v); return false; }
+    if (c == 0x80 || (c == 0x90 && !d2)) return releaseNamed(ch, d1);
+    if (c == 0x90) {
+      releaseNamed(ch, d1);
+      int k = -1;
+      for (int q = 0; q < 16; ++q) if (fFingers[q].pitch < 0 && (k < 0 || fFingers[q].age < fFingers[k].age)) k = q;  // the one that has been up the longest
+      if (k < 0) return false;  // more than 16: a plain note
+      Finger& f = fFingers[k];
+      const uint64_t age = f.age;
+      const auto next = fNext.find(ch << 7 | d1);
+      f = next == fNext.end() ? Finger{} : std::move(next->second);
+      if (next != fNext.end()) fNext.erase(next);
+      f.ch = ch;
+      f.age = age;
+      begin(k, d1, v);
+      return true;
+    }
+    if (c != 0xA0) return false;
+    const int i = holder(ch, d1);
+    Finger& f = i >= 0 ? fFingers[i] : fNext[ch << 7 | d1];
+    f.press = v;
+    f.presses = true;
+    if (i >= 0) sendPress(i);
+    return true;
+  }
+
+  int holder(int ch, int note) const {
+    for (int i = 0; i < 16; ++i) if (fFingers[i].pitch == note && fFingers[i].ch == ch) return i;
+    return -1;
+  }
+
+  std::map<int, Finger> fNext;  // channel and key -> expression received before the note
+  bool fNotes = false;
+
   void again() { switched(); letGo(); }
   // the controller's own setup: how far a bend goes, and which channels are its fingers (true = nothing else is to do)
   bool setup(int ch, int c, int num, int v) {

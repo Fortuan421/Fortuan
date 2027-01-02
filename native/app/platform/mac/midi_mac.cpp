@@ -213,7 +213,7 @@ class CoreMidi : public MidiSystem {
     const MIDIEventPacket* p = &l->packet[0];
     for (UInt32 k = 0; k < l->numPackets; k++, p = MIDIEventPacketNext(p)) st->ump.read(p->words, p->wordCount, got);
     for (MidiIn& m : got) {
-      if (!m.b.empty()) m.sounded = st->direct->play(st->id, m.b.data(), m.b.size(), m.fine);
+      st->direct->play(st->id, m);
       dispatch_async_f(dispatch_get_main_queue(), new Post{st->sh, st->id, std::move(m), false}, &CoreMidi::deliver);
     }
   }

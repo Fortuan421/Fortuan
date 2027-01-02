@@ -288,7 +288,7 @@ class AlsaMidi : public MidiSystem {
           std::lock_guard g(fM);
           if (const auto it = fFrom.find(m.from); it != fFrom.end()) id = it->second;
         }
-        if (!id.empty() && !m.m.b.empty()) m.m.sounded = direct->play(id, m.m.b.data(), m.m.b.size(), m.m.fine);
+        if (!id.empty()) direct->play(id, m.m);
       }
       platform::onMain([this, alive = fAlive, got = std::move(got)] { if (*alive) hand(got); });
     }

@@ -4,6 +4,7 @@
 // Fortuan Native: what is played goes straight to the engine (see direct.h).
 #include "ctl/direct.h"
 #include "engine/core/key_magnet.h"
+#include "ctl/ump.h"
 
 namespace fn::ctl {
 
@@ -33,10 +34,11 @@ void DirectNotes::route(Routes r, song::LiveSink sink) {
     Port& p = fPorts[id];
     p.all = this;
     p.player = song::playerId(id);
-    const bool fingers = p.channels();
+    const bool channels = p.channels(), names = p.names();
     p.mpe = to.mpe;
     p.r = std::move(to);
-    if (fingers != p.channels()) { p.letHeldGo(); p.letGo(); }
+    if (channels != p.channels()) { p.letHeldGo(); p.letGo(); }
+    else if (names && !p.names()) p.letGo();
   }
 }
 
@@ -89,8 +91,13 @@ std::shared_ptr<const MidiSounded> DirectNotes::play(const std::string& port, co
   auto said = std::make_shared<MidiSounded>();
   fSaid = said.get();
   [&] {
-    if (c == 0x80 || (c == 0x90 && !d2))
-      if (const auto h = p.held.find(key); h != p.held.end()) { lift(p, h); return; }
+    if (c == 0x80 || (c == 0x90 && !d2)) {
+      const auto h = p.held.find(key);
+      if (h != p.held.end()) lift(p, h);
+      if (!r.pads) p.read(ch, c, d1, d2, 0, fine.on);
+      return;
+    }
+    if (r.learnNotes && c == 0x90 && d2) return;
     if (std::find(r.linked.begin(), r.linked.end(), DirectRoute::control(b[0], d1)) != r.linked.end()) return;
     const float v = fine.on ? (float)fine.v : c == 0xE0 ? (float)((d2 << 7 | d1) - 8192) / 8192.f : (float)(c == 0xD0 ? d1 : d2) / 127.f;
     if (!r.pads && p.read(ch, c, d1, d2, v, fine.on)) return;
@@ -133,6 +140,21 @@ std::shared_ptr<const MidiSounded> DirectNotes::play(const std::string& port, co
     }
   }
   return said;
+}
+
+void DirectNotes::play(const std::string& port, MidiIn& m) {
+  if (!m.b.empty()) {
+    m.sounded = play(port, m.b.data(), m.b.size(), m.fine);
+    return;
+  }
+  std::lock_guard<std::mutex> g(fM);
+  const auto at = fPorts.find(port);
+  if (at == fPorts.end() || !at->second.r.named || m.move.kind == MidiNoteMove::None) return;
+  MidiSounded said;
+  fSaid = &said;
+  at->second.moveNamed(m.move);
+  fSaid = nullptr;
+  if (!said.empty()) m.sounded = std::make_shared<MidiSounded>(std::move(said));
 }
 
 }  // namespace fn::ctl

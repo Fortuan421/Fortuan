@@ -252,7 +252,7 @@ class WinMidi : public MidiSystem {
   void queue(const std::string& id, std::vector<uint8_t> b) { queue(id, MidiIn{std::move(b), {}, {}, {}}, midiNowNs()); }
   void queue(const std::string& id, MidiIn m, int64_t at) {
     {
-      if (!m.b.empty()) m.sounded = direct->play(id, m.b.data(), m.b.size(), m.fine);  // first: the sound, then the app
+      direct->play(id, m);  // first: the sound, then the app
       std::lock_guard<std::mutex> g(fQm);
       fQ.push_back({id, std::move(m), at});
     }
