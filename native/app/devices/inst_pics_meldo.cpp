@@ -67,7 +67,7 @@ void waveIn(SkCanvas* c, const V& v, int half, double x, double y, SkPoint at, f
     const float u = (float)i / (n - 1) * 2 - 1, edge = std::sqrt(std::max(0.f, 1 - u * u)), px = at.x() + u * r * .92f, py = at.y() - d[(size_t)i] * r * .62f * std::min(1.f, edge * 1.5f);
     if (i) b.lineTo(px, py); else b.moveTo(px, py);
   }
-  glowLine(c, b.detach(), withAlpha(ui::mix(colourOf(half), SK_ColorWHITE, .45f), alpha), 1.5f);
+  sharpLine(c, b.detach(), withAlpha(ui::mix(colourOf(half), SK_ColorWHITE, .45f), alpha), 1.5f);
 }
 }  // namespace
 // one outline round both: the neck between them opens as they come together

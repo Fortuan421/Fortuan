@@ -99,20 +99,11 @@ void draw(SkCanvas* to, const Draw& d) {
   to->restore();
 }
 
-// what surrounds the pointer: a soft light, or a ring in two colours so it is seen on any ground
-void around(SkCanvas* to, int see, SkColor body, float most) {
+// what surrounds the pointer: a ring in two colours so it is seen on any ground (who had the soft light gets it too)
+void around(SkCanvas* to, SkColor body, float most) {
   const SkPoint at{5, 6};
   SkPaint a;
   a.setAntiAlias(true);
-  if (see == 1) {
-    const float r = std::min(34.f, most);
-    const SkColor c = body == kDark ? SK_ColorWHITE : body;
-    const SkColor cs[] = {SkColorSetA(c, 120), SkColorSetA(c, 70), SkColorSetA(c, 0)};
-    const float pos[] = {0, 0.5f, 1};
-    a.setShader(SkGradientShader::MakeRadial(at, r, cs, pos, 3, SkTileMode::kClamp));
-    to->drawCircle(at, r, a);
-    return;
-  }
   const float r = std::min(25.f, most - 3);
   a.setStyle(SkPaint::kStroke_Style);
   a.setColor(SkColorSetA(kDark, 200));
@@ -207,7 +198,7 @@ bool pointerPicture(const PointerLook& l, Cursor c, float scale, std::vector<uin
   const float px = std::round(-box.left() * scale), py = std::round(-box.top() * scale);
   to->translate(px, py);
   to->scale(scale, scale);
-  if (most > 12) around(to, l.see, body, most);
+  if (most > 12) around(to, body, most);
   for (const Draw& d : v) draw(to, d);
   hotX = px / scale * k;
   hotY = py / scale * k;

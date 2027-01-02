@@ -430,7 +430,7 @@ Ilja asked for the old web app's look back around the arrangement. `arrange/fram
 - Marker (`arrange.phHead`): shield = the clear shield (the standard: 26 % fill, a rim, the ruler shows through),
   outline, tint, slim, flag, none. The flag says (`arrange.phFlag`) bar and beat, time, both, the song's part, the
   tempo, or the bars to go to the loop's end or the next part (`ArrangeScreen::phFlagText`).
-- Line (`arrange.phStyle` logic = hairline / hair = bold / glow, `arrange.phWidth`, `arrange.phColor`, 8 colours). On a
+- Line (`arrange.phStyle` logic = hairline / hair = bold, `arrange.phWidth`, `arrange.phColor`, 8 colours). On a
   clip it takes a light tint of the clip's colour (`phClipColor`), every track has a small tick as long as it is loud
   (`phLevels`, from the meters the headers already have), and a faint veil lies over what has played since Play
   (`phWash`). The dot on each automation lane stays as it was.

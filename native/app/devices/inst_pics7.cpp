@@ -158,7 +158,7 @@ double skyTail(const DeviceDef& d, const DeviceState& s) { return std::min(12., 
 
 
 // ================================================================================================= Butterfly: the path itself, from where the cycle begins
-constexpr SkColor kFlyGround = 0xff160d1c, kFlyInk = 0xffffd3ea;  // colour: the glow of the path, the same picture in every theme (the ground goes through wellGround)
+constexpr SkColor kFlyGround = 0xff160d1c, kFlyInk = 0xffffd3ea;  // colour: the path, the same picture in every theme (the ground goes through wellGround)
 namespace ch = al::chaos;
 using Flight = ch::State<double>;
 
@@ -219,9 +219,8 @@ void pendulum(SkCanvas* c, const Air& A, const Flight& s, float alpha) {
   c->drawCircle(o, 2.5f, fill(white(alpha)));
   c->drawCircle(m, 4, fill(white(alpha)));
 }
-void glowing(SkCanvas* c, const SkPath& p, SkColor col, float alpha) {  // two strokes in place of a blur
-  c->drawPath(p, stroke(withAlpha(col, alpha * .18f), 5));
-  c->drawPath(p, stroke(withAlpha(ui::mix(col, kFlyInk, .35f), alpha), 1.4f));
+void flightLine(SkCanvas* c, const SkPath& p, SkColor col, float alpha) {  // the line alone: no glow (Ilja, 2 Jan 2027)
+  c->drawPath(p, stroke(withAlpha(ui::mix(col, kFlyInk, .35f), alpha), 1.8f));
 }
 void flyPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
   V v{a.d, a.s};
@@ -243,7 +242,7 @@ void flyPaint(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {
       s = {pull(e.a, s0.a), pull(e.b, s0.b), pull(e.c, s0.c), pull(e.d, s0.d)};
     }
     for (size_t i = rounds.size(); i-- > 1;) c->drawPath(rounds[i], stroke(withAlpha(a.col, .42f - .055f * (float)i), 1));
-    glowing(c, rounds[0], a.col, .95f);
+    flightLine(c, rounds[0], a.col, .95f);
     if (path == ch::Pendulum && !a.thumb) pendulum(c, A, s0, .5f);
   }
   if (a.thumb) return;
@@ -278,7 +277,7 @@ void flyMove(SkCanvas* c, SkSize z, const PicArgs& a, const PicUi&) {  // the en
     const float old = (float)clampd(1 - (H.now - K.was[i + 1].second) / .25, 0, 1);
     if (old > .02f) c->drawPath(flight(A, path, K.was[i].first, turns, heat), stroke(withAlpha(a.col, .45f * old * lit), 1));
   }
-  glowing(c, flight(A, path, s, turns, heat), a.col, lit);
+  flightLine(c, flight(A, path, s, turns, heat), a.col, lit);
   Flight now = s;                                       // a point that flies the same path slowly enough to see
   const double go = std::fmod(H.now * .55, 1.0) * turns;
   const int whole = (int)go;

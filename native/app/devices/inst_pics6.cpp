@@ -72,7 +72,6 @@ bool sourceUsed(const DeviceState& s, int source) {
   return false;
 }
 
-void glow(SkCanvas* c, const SkPath& p, SkColor col, float w) { glowLine(c, p, col, w, .2f); }
 SkPath wavePath(const std::vector<float>& W, float x, float y, float w, float amp, int step = 2) {
   SkPathBuilder p;
   const int n = (int)W.size();
@@ -653,7 +652,7 @@ void mixPaint(SkCanvas* c, SkSize z, const PicArgs& a, float live) {
     const float X = G.sub.left() + G.sub.width() * k / 96, Y = G.sub.centerY() - (float)subWave(sw, std::fmod(k / 48., 1.)) * G.sub.height() * .36f;
     if (k) p.lineTo(X, Y); else p.moveTo(X, Y);
   }
-  glow(c, p.detach(), withAlpha(kGreen, sl > 0 ? .55f + .45f * live : .3f), 1.5f);
+  sharpLine(c, p.detach(), withAlpha(kGreen, sl > 0 ? .55f + .45f * live : .3f), 1.5f);
   uint32_t seed = 7u + (uint32_t)nt * 131u;
   double lp = 0;
   SkPathBuilder q;
@@ -1047,7 +1046,7 @@ void lfoPaint(SkCanvas* c, SkSize z, const PicArgs& a) {
     };
     if (l.tools.on()) c->drawPath(line(true).detach(), stroke(withAlpha(col, .3f), 1));  // the wave before its tools
     SkPathBuilder p = line(false);
-    if (!a.under) glow(c, p.detach(), col, 1.5f); else c->drawPath(p.detach(), stroke(withAlpha(col, .5f), 1));
+    if (!a.under) sharpLine(c, p.detach(), col, 1.5f); else c->drawPath(p.detach(), stroke(withAlpha(col, .5f), 1));
     if (l.fade > 0) vline(c, x0 + (float)std::min(1., l.fade / l.window) * w, G.y0, G.y1, stroke(white(.2f), 1, true));
     text(c, a, fmt("LFO %d \xC2\xB7 ", i + 1) + kShapes[l.shape] + kDown, x0, 12, col, 9, 0, true);
     const std::string rate = l.synced ? std::string(kDivs[l.div]) + kDown : l.tone ? fmt("Tone, %.0f Hz", l.hz) : fmt(l.hz < 1 ? "%.2f Hz" : "%.1f Hz", l.hz);
@@ -1506,7 +1505,7 @@ void fxPaint(SkCanvas* c, SkSize z, const PicArgs& a, float live) {
     const float X = G.dist.left() + G.dist.width() * k / 60, Y = G.dist.centerY() - (float)y * G.dist.height() * .4f;
     if (k) p.lineTo(X, Y); else p.moveTo(X, Y);
   }
-  glow(c, p.detach(), withAlpha(kHotA, dt ? .6f + .4f * live : .35f), 1.6f);
+  sharpLine(c, p.detach(), withAlpha(kHotA, dt ? .6f + .4f * live : .35f), 1.6f);
   text(c, a, std::string("Distortion \xC2\xB7 ") + kDists[dt] + kDown, G.dist.left(), 12, withAlpha(kHotA, dt ? 1 : .5f), 9.5f, 0, true);
   // the chorus: two lines that sway against each other
   const double cm = clampd(v("cm", 0), 0, 1), cd = clampd(v("cd", .5), 0, 1), cr = clampd(v("cr", .4), .05, 4);

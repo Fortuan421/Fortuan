@@ -46,6 +46,7 @@ ph::Look playheadLook(const Prefs& p) {
   l.head = text("arrange.phHead", "shield");
   l.info = text("arrange.phFlag", "bar");
   l.style = text("arrange.phStyle", "logic");
+  if (l.style == "glow") l.style = "hair";  // no glow any more (Ilja, 2 Jan 2027): who had it gets the bold line
   l.color = playheadColor(p.text("arrange.phColor"));
   const double w = std::atof(p.text("arrange.phWidth").c_str());
   l.width = float(std::clamp(w > 0 ? w : 1.0, 1.0, 6.0));

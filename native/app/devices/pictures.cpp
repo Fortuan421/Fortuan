@@ -247,13 +247,10 @@ void space(SkCanvas* c, const SkRect& b, const PicArgs& a, const P& p) {
                                   R * (1.f + i * 0.16f) * (0.6f + spin));
       c->drawOval(o, stroke(withAlpha(a.col, 0.5f - i * 0.08f), 1.4f));
     }
-    SkColor cs[3] = {SK_ColorBLACK, SK_ColorBLACK, withAlpha(a.col, 0.0f)};
-    float pos[3] = {0, 0.72f + 0.2f * hor, 1};
     SkPaint d;
     d.setAntiAlias(true);
-    if (ui::flatLook()) d.setColor(SK_ColorBLACK);
-    else d.setShader(SkGradientShader::MakeRadial(m, R * 1.25f, cs, pos, 3, SkTileMode::kClamp));
-    c->drawCircle(m, R * (ui::flatLook() ? 1.f : 1.25f), d);
+    d.setColor(SK_ColorBLACK);
+    c->drawCircle(m, R, d);
     c->drawCircle(m, R, stroke(withAlpha(mix(a.col, SK_ColorWHITE, 0.5f), 0.9f), 1.6f));
     return;
   }
@@ -942,12 +939,10 @@ void proxima(SkCanvas* c, const SkRect& b, const PicArgs& a, const P& p) {
     c->drawCircle(b.left() + hash(sd + i) * b.width(), b.top() + hash(sd + i + 50) * b.height(), 0.6f + hash(i) * 0.9f,
                   fill(withAlpha(SK_ColorWHITE, 0.25f + 0.5f * hash(i + 9))));
   SkPoint star{b.right() - b.width() * 0.18f, b.top() + b.height() * 0.28f};
-  SkColor sc[2] = {SkColorSetRGB(255, 120, 80), withAlpha(SkColorSetRGB(255, 80, 40), 0)};
   SkPaint g;
   g.setAntiAlias(true);
-  if (ui::flatLook()) g.setColor(sc[0]);
-  else g.setShader(SkGradientShader::MakeRadial(star, 26, sc, nullptr, 2, SkTileMode::kClamp));
-  c->drawCircle(star, ui::flatLook() ? 11 : 26, g);
+  g.setColor(SkColorSetRGB(255, 120, 80));
+  c->drawCircle(star, 11, g);
   float charge = p.n({"charge", "drift", "len"}, 0.5f);
   SkPoint s{b.left() + b.width() * 0.38f, b.top() + b.height() * 0.58f};
   SkPathBuilder ship;
@@ -1098,12 +1093,6 @@ void drawPicture(SkCanvas* c, const SkRect& r, const PicArgs& args) {
   c->clipRRect(rr, true);
   SkColor base = flat ? a.th.display : a.th.light ? ui::pageC(0xff0b0c10) : mix(a.th.display, SK_ColorBLACK, 0.45f);
   c->drawColor(base);
-  if (!ui::flatLook()) {
-    SkColor cs[2] = {withAlpha(a.col, 0.14f), withAlpha(a.col, 0)};
-    SkPaint g;
-    g.setShader(SkGradientShader::MakeRadial({r.centerX(), r.bottom()}, r.width() * 0.75f, cs, nullptr, 2, SkTileMode::kClamp));
-    c->drawRect(r, g);
-  }
   // in the browser an effect shows the picture of what it does (fx_cards.h), not a small copy of its device picture
   if (a.thumb && a.sign && !a.d.inst && drawFxPicture(c, r, a.d.type, a.col)) { c->restore(); return; }
   SkRect in = r.makeInset(a.thumb ? 6 : 10, a.thumb ? 6 : 10);

@@ -90,7 +90,6 @@ void playheadLook(const P& p, SkColor col, float w, int style = 1) {
   p.box(-20, -12, 40, 24, p.face, 3);
   p.box(-20, -12, 40, 5, p.dim(p.lo, 0.5f), 2);
   p.rows(-18, -4.5f, 36, 3, 4, 1.5f, false);
-  if (style == 2) p.line(2, -12, 2, 12, withAlpha(col, 0.3f), w + 5);
   p.line(2, style == 0 ? -7 : -12, 2, 12, col, w);
   if (style == 0) {  // the ruler's marker: see-through with a rim, as the app draws it
     p.poly({{-2.5f, -12}, {6.5f, -12}, {6.5f, -8.5f}, {2, -5}, {-2.5f, -8.5f}}, withAlpha(col, 0.26f), 1, true);
@@ -536,7 +535,6 @@ const std::map<std::string, Entry>& table() {
       {"live.stepBack", {"Tools step back", [](const P& p) { for (int i = 0; i < 4; ++i) p.box(-18 + i * 9.5f, -11, 7.5f, 5, p.dim(p.lo, 0.35f)); p.box(-18, -2, 20, 5, p.trk); p.box(-6, 6, 24, 5, p.org); }}},
       {"arrange.phStyle=logic", {"Hairline", [](const P& p) { playheadLook(p, p.hi, 1, 0); }}},
       {"arrange.phStyle=hair", {"Bold", [](const P& p) { playheadLook(p, p.hi, 2.4f, 0); }}},
-      {"arrange.phStyle=glow", {"Glow", [](const P& p) { playheadLook(p, p.hi, 1.3f, 2); }}},
       {"arrange.phColor=white", {"White", [](const P& p) { playheadLook(p, p.dim(0xffe8eaef, 1), 2.2f); }}},
       {"arrange.phColor=green", {"Green", [](const P& p) { playheadLook(p, p.dim(0xff3ecf8e, 1), 2.2f); }}},
       {"arrange.phColor=blue", {"Blue", [](const P& p) { playheadLook(p, p.dim(0xff4c8dff, 1), 2.2f); }}},

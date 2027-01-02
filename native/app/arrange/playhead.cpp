@@ -105,11 +105,6 @@ void line(SkCanvas* c, const View* v, const Look& l, SkColor col, float px, floa
     for (float y = top; y < bottom; y += 7) c->drawRect(SkRect::MakeLTRB(r.left(), y, r.right(), std::min(bottom, y + 3.5f)), fillP(col));
     return;
   }
-  if (l.style == "glow") {
-    const float a = SkColorGetA(col) / 255.f;
-    c->drawRect(SkRect::MakeLTRB(px - 6 - lw / 2, top, px + 6 + lw / 2, bottom), fillP(withAlpha(col, 0.1f * a)));
-    c->drawRect(SkRect::MakeLTRB(px - 2.5f - lw / 2, top, px + 2.5f + lw / 2, bottom), fillP(withAlpha(col, 0.2f * a)));
-  }
   c->drawRect(r, shinePaint(col, Shine::Playhead, playing));
 }
 
