@@ -46,6 +46,9 @@
 #include "samples/library.h"
 #include "song/engine.h"
 #include "song/song.h"
+#include "song/shape.h"
+#include "song/pad_moves.h"
+#include "song/hands.h"
 #include "pf421.h"
 #include "zip.h"
 
@@ -1065,6 +1068,92 @@ int main(int argc, char** argv) {
             "two notes where they were played, the held one ends with the take" + (n.empty() ? std::string() : " (" + fmt(n[0].s) + ", " + fmt(n[0].l) + ")"));
     }
     check(clips(b).empty() && S->history().undoSteps().size() == undo0 + 1 && S->undoLabel() == "Record notes", "one undo step: " + S->undoLabel());
+    {  // what the Shapeshift pads did to a knob is kept with the take, as automation (song/pad_moves.h)
+      const std::string vol = "t:" + b + ":vol";
+      const int bi = S->trackIndex(b);
+      S->editTrack(bi, "Your playing", [&](fm::Value& t) {
+        fm::Value m;
+        std::string bad;
+        fm::json::read("[{\"id\":\"hp\",\"type\":\"hands\",\"p\":{\"pads\":true},\"routes\":[{\"pid\":\"" + vol + "\",\"d\":0.5}]}]", m, bad);
+        t = fm::objWith(t, fm::key("mods"), m);
+        return true;
+      });
+      A->edited(true);
+      settle(0.1);
+      const auto w = al::modWatch(song::handsWatch(vol, "hp"), true);
+      al::modTape(*w);
+      al::ModTape& tape = *w->tape.load();
+      const double base = song::findKnob(S->value().get("tracks"), vol).base();
+      auto lane = [&] { const auto it = A->song()->pauto.find(vol); return it == A->song()->pauto.end() ? std::vector<song::Pt>() : it->second; };
+      // one second of pads, as the engine writes it: up to .9 and back
+      auto pads = [&] {
+        for (int i = 0; i < 60; ++i) { frame(1 / 60.0); tape.step(A->beatNow(), base + (.9 - base) * std::sin(3.14159 * i / 59), base, true); }
+        tape.step(A->beatNow() + .01, base, base, false);
+      };
+      const size_t steps = S->history().undoSteps().size();
+      A->locate(60);
+      fr.cmds.run("transport.record");
+      settle(0.25);
+      key(a, 67, true); settle(0.1); key(a, 67, false);
+      const double from = A->beatNow();
+      pads();
+      const double to = A->beatNow();
+      settle(0.2);
+      check(lane().empty(), "while it records the knob has no lane yet");
+      fr.cmds.run("transport.record");
+      settle(0.2);
+      S = A->song();
+      const auto L = lane();
+      check(L.size() > 4 && std::fabs(song::ptsAt(L, (from + to) / 2, 0) - .9) < .03 && std::fabs(song::ptsAt(L, from - .5, 0) - base) < .01 && std::fabs(song::ptsAt(L, to + .5, 0) - base) < .01,
+            "a take keeps what the pads did to a knob (" + std::to_string(L.size()) + " dots, " + fmt(song::ptsAt(L, (from + to) / 2, 0)) + ")");
+      check(S->history().undoSteps().size() == steps + 1 && S->undoLabel() == "Record notes", "with its notes, in one undo step: " + S->undoLabel());
+      A->undo();
+      check(lane().empty(), "Undo takes them back");
+      // no note, no sound: still kept. And while automation is recorded, without Record
+      S = A->song();
+      A->locate(60);
+      fr.cmds.run("transport.record");
+      settle(0.2);
+      pads();
+      fr.cmds.run("transport.record");
+      settle(0.2);
+      check(lane().size() > 4 && S->undoLabel() == "Record automation", "a take of pads alone is kept, too: " + S->undoLabel());
+      A->undo();
+      A->locate(60);
+      A->setAutoRec(ui::ArrangeScreen::AutoRec::Touch);
+      fr.cmds.run("transport.play");
+      settle(0.2);
+      pads();
+      check(lane().empty(), "Automation recording waits for the end");
+      fr.cmds.run("transport.play");
+      settle(0.2);
+      check(lane().size() > 4, "and then keeps them");
+      A->undo();
+      A->setAutoRec(ui::ArrangeScreen::AutoRec::Off);
+      fr.cmds.run("transport.play");
+      settle(0.2);
+      pads();
+      fr.cmds.run("transport.play");
+      settle(0.2);
+      check(lane().empty(), "nothing is kept when nothing is recorded");
+      // the lane by itself: the later round of a loop counts, the rest of an old lane stays, a punch cuts
+      using M = song::PadMove;
+      auto eq = [](double p, double q, double t = 1e-6) { return std::fabs(p - q) < t; };
+      enum { ST = al::ModTape::START, GO = al::ModTape::GOES, EN = al::ModTape::END };
+      auto pt = [](double b, double v) { song::Pt q; q.b = b; q.v = v; return q; };
+      const std::vector<M> two{{1, .6, .2, ST}, {2, .6, .2, GO}, {2.1, .2, .2, EN}, {1.5, .9, .2, ST}, {1.8, .9, .2, GO}, {1.9, .2, .2, EN}};
+      auto x = song::padLane({}, two, -1e9, 1e9);
+      check(eq(song::ptsAt(x, 1.2, 0), .6, .01) && eq(song::ptsAt(x, 1.7, 0), .9, .01) && eq(song::ptsAt(x, 1.99, 0), .6, .05) && eq(song::ptsAt(x, .5, 0), .2) && eq(song::ptsAt(x, 9, 0), .2), "two rounds of a loop: the later one counts where it moved");
+      x = song::padLane({pt(0, .1), pt(4, .1), pt(4, .5), pt(8, .5)}, two, -1e9, 1e9);
+      check(eq(song::ptsAt(x, .9, 0), .1, .01) && eq(song::ptsAt(x, 1.2, 0), .6, .01) && eq(song::ptsAt(x, 2.2, 0), .1, .01) && eq(song::ptsAt(x, 6, 0), .5), "an old lane stays around it");
+      x = song::padLane({}, two, 1.25, 1.75);
+      check(eq(song::ptsAt(x, 1.2, 0), .2, .01) && eq(song::ptsAt(x, 1.3, 0), .6, .01) && eq(song::ptsAt(x, 1.7, 0), .9, .01) && eq(song::ptsAt(x, 1.8, 0), .2, .01), "a punch keeps only what lies inside");
+      S->editTrack(bi, "Your playing", [&](fm::Value& t) { t = fm::objWithout(t, fm::key("mods")); return true; });
+      A->undo(); A->undo();
+      settle(0.2);
+      S = A->song();
+      key(b, 40, true); key(b, 40, false);
+    }
     // again inside the clip: the notes join it
     A->locate(40);
     fr.cmds.run("transport.record");

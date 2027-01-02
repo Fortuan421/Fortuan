@@ -69,6 +69,11 @@ Built on 2 Jan 2027, the live half (for 1.874):
   from .111 to .080 for half of it, and stayed the same (.067) for all of it. No person has tried it.
 - **Listens to the Shapeshift pads** (`LiveSource::played`, `Src::pads`): a hit is heard by the modulator one block after it sounds. It says
   nothing of how long a pad is held or pressed, which the pads do not tell the deck.
+- **Kept with the take** (2 Jan 2027, 1.880): the engine writes where the pads put a knob, at the song's own beats, into a ring
+  (`core/mod_watch.h` `ModTape`; only changes, the sound thread never waits). `song/pad_moves.*` turns it into the knob's automation:
+  `files/record.cpp` for a take (same undo step), `ArrangeScreen::padsStep` while automation is recorded (not in Trim). On a knob with a lane
+  the pads count from the lane, and 1.5 s after the last hit they let go (`Ear::stir`), so the lane plays alone and an export is the same.
+  Not covered: a new song recorded while Live plays (`files/live_rec.h`).
 - Not built: the tap timing habit for the voice, and learning from kept takes only (a turned knob is already a decision of the hand).
 
 ## Rules for every job

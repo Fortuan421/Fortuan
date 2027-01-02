@@ -73,7 +73,7 @@ static Eng::AutoSet* resolveAuto(const std::string& list, const BusGraph* g, std
                 M.own = L.node; M.node = on.empty() ? L.node : g->find(on); if (!on.empty() && M.node < 0) return false;
                 if (M.type == ModGraph::SIDE) { M.key = sk.empty() ? M.node : g->find(sk); if (M.key < 0) return false; if (M.key != L.node && L.node >= 0) S->ties.push_back({M.key, L.node}); }
                 if ((M.notes() || M.type == ModGraph::PRESS || M.type == ModGraph::HANDS) && M.node >= 0 && L.node >= 0 && M.node != L.node) S->ties.push_back({L.node, M.node});
-                if (M.type == ModGraph::HANDS && q["w"].t == JValue::String) M.watch = modWatch(q["w"].str(), true);   // also where it moves another one's dial
+                if (M.type == ModGraph::HANDS && q["w"].t == JValue::String) { M.watch = modWatch(q["w"].str(), true); if (M.pads && M.watch) modTape(*M.watch); }   // also where it moves another one's dial
                 return true;
             };
             const std::string w = e["w"].str();   // "w": the knob's name for the picture (core/mod_watch.h)
@@ -280,7 +280,7 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
                 if (was != 0xFFFFFFFFu) for (uint32_t k = std::min<uint32_t>(p.hits - was, 16); k > 0; k--) e.note(p.vel, 24 + 84.0 * p.high);
                 st.ons.store(p.hits, std::memory_order_relaxed);
             }
-            e.step(false, 0, M.rl, dt);
+            e.step(false, 0, M.rl, dt); e.stir(dt);
             continue;
         }
         if (M.type == ModGraph::SIDE) {   // its track's last quantum (the live path reads a playback track from the slot that plays now)
@@ -413,10 +413,19 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
             }
             return s + ns;
         };
+        // the pads on this knob: they count from where it stands now, and the take keeps what they did (core/mod_watch.h ModTape)
+        auto padsAt = [&](double base) { for (auto& R : L.routes) if (auto& M = S->src[(size_t)R.src]; M.pads) M.stands = laneOn ? base : M.mo; };
+        auto padsKept = [&](double base, double beat) {
+            ModTape* to = nullptr; double by = 0; bool moves = false;
+            for (auto& R : L.routes) if (auto& M = S->src[(size_t)R.src]; M.pads) { by += M.gave * R.d; moves = moves || M.ear->awake > 0; if (!to && M.watch) to = M.watch->tape.load(std::memory_order_acquire); }
+            if (to && playing) to->step(beat, std::max(0.0, std::min(1.0, base + by)), std::max(0.0, std::min(1.0, base)), moves);
+        };
         if (L.ctl) {   // a control: its value at the middle and at the end, for the targets it drives (they read the one of their own moment)
             const double bm = laneOn ? ModGraph::laneAt(L, bMid, pass) : rest, be = laneOn ? ModGraph::laneAt(L, bEnd, pass) : rest;
             if (!std::isfinite(be)) { if (playing || L.b.empty()) E.mgNoBase.fetch_add(1, std::memory_order_relaxed); continue; }
+            if (rt) padsAt(be);
             const double vm = std::max(0.0, std::min(1.0, bm + (rt ? modAt(true) : 0.0))), ve = std::max(0.0, std::min(1.0, be + (rt ? modAt(false) : 0.0)));
+            if (rt) padsKept(be, bEnd);
             st.base.store(be, std::memory_order_relaxed); st.mid.store(vm, std::memory_order_relaxed); st.end.store(ve, std::memory_order_relaxed);
             mgOut(x, ve, own, frame);
             continue;
@@ -436,7 +445,7 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
         st.base.store(base, std::memory_order_relaxed);
         double ms = 0;
         if (rt) {   // task SLF: the modulators at the same moment
-            ms = modAt(mid);
+            padsAt(base); ms = modAt(mid); padsKept(base, mid ? bMid : bEnd);
             if (L.ky) ms += L.ky->move(base, ks, mid ? bMid : bEnd, L.ky->abs || L.node < 0 ? -1 : newestNote(g, L.node, frame, playing));
             if (L.watch) L.watch->put(&ms, 1);
             const uint64_t pa = E.parApplied.load(std::memory_order_relaxed); if (pa != L.parSeen) { L.parSeen = pa; fo = true; }   // a knob the page sent: the value back now

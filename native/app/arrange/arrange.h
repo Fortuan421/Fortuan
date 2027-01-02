@@ -48,6 +48,7 @@
 #include "arrange/snap.h"
 #include "song/live_log.h"
 #include "song/live_play.h"
+#include "song/pad_moves.h"
 #include "song/play_goes.h"
 #include "song/arrange_range.h"
 #include "song/engine.h"
@@ -835,6 +836,8 @@ class ArrangeScreen : public View, public ClipsHost {
   void dropClipSelection();                                   // dots or envelopes were selected: the clips are not any more
   void lanesMenu(int track, SkPoint at);                      // right-click on the header's pencil or lanes button
   bool writesAuto(int track) const;                           // moves are recorded: this track's pencil, or the transport's Auto button
+  song::PadMoves& padMoves() { return fPadMoves; }            // what the Shapeshift pads do to knobs, kept with a take or while automation is recorded
+  void padsEnd();                                             // the Automation button's: into the song now
   void openAutoEditor(int track, int lane, const std::string& clipId);                 // the Automation editor, on that lane
   void laneRemoveAsk(int track, int lane, SkPoint at);
   AutoEditor* autoEd = nullptr;
@@ -1854,6 +1857,8 @@ class ArrangeScreen : public View, public ClipsHost {
   bool recTo(const std::string& id);       // the one that is written as `id` becomes fRec
   bool trimSourceSame(const Rec& rec) const;
   void showTrimPreview(Rec& rec);
+  song::PadMoves fPadMoves;
+  void padsStep(double beat, bool plays);
   void recEnd(double beat);                // all of them, one undo step
   void recStep(double beat, bool force = false);
   void recFinish(double beat);

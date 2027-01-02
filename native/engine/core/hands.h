@@ -62,6 +62,7 @@ struct Ear {
     double rate = 0, hard = 0, high = .5, lng = 0, rest = 1e9;   // rest: ms since something was played
     double pw = 0, slow = 0, wait = 0, hz = 0; bool on = false;  // the sound: its power, its level a moment ago
     double f[N] = {0, 0, .5, 0, 0};                              // smoothed: what read() takes
+    double awake = 0;                                            // the pads: 1 while they are played, 0 a moment later (stir)
     void note(double vel, double pitch) {
         const bool first = rest > 1500; vel = clip(vel); const double p = clip((pitch - 24) / 84);
         rate += 1 / 1.2; hard = first ? vel : hard + (vel - hard) * .6; high = first ? p : high + (p - high) * .5; rest = 0;
@@ -75,6 +76,12 @@ struct Ear {
         if (on && l > slow + .12 && wait <= 0) { note(l, 24 + 84 * p); slow = l; wait = 70; }
         else if (on) { const double k = 1 - std::exp(-dt / 120); hard += (l - hard) * k; high += (p - high) * k; rest = 0; }
         slow += (l - slow) * (1 - std::exp(-dt / (l > slow ? 60 : 150)));
+    }
+    // Pads that play a song hold a knob only while they are played: 1.5 s after the last hit it goes back to its own value, or to its
+    // lane, where a take kept what they did
+    void stir(double dt) {
+        const bool up = rest <= 1500; awake += ((up ? 1 : 0) - awake) * (1 - std::exp(-dt / (up ? 8 : 250)));
+        if (awake < 1e-3) awake = 0;
     }
     void step(bool held, double press, double smooth, double dt) {
         rate *= std::exp(-dt / 1200); if (rate < 1e-9) rate = 0;

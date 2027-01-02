@@ -4353,6 +4353,25 @@ void ArrangeScreen::recEnd(double beat) {
   }
 }
 
+// What the Shapeshift pads do to knobs while moves are recorded (song/pad_moves.h). A take's own are written by files/record.cpp
+void ArrangeScreen::padsStep(double beat, bool plays) {
+  bool want = false;
+  if (plays && autoMode != AutoRec::Trim) for (int i = 0; i < (int)fSong->tracks.size() && !want; ++i) want = writesAuto(i);
+  if (fPadMoves.on() && plays) fPadMoves.look(*fSong, beat);
+  if (fPadMoves.forTake) return;
+  if (want && !fPadMoves.on()) fPadMoves.start(*fSong, beat, [this](int t) { return writesAuto(t); });
+  else if (!want && fPadMoves.on()) padsEnd();
+}
+
+void ArrangeScreen::padsEnd() {
+  if (!fPadMoves.on() || fPadMoves.forTake) return;
+  song::PadMoves::Until u;
+  if (fSong->loopOn) u.loop = fSong->loopB - fSong->loopA;
+  const int n = fPadMoves.keep(*fSong, u, false);
+  fPadMoves.drop();
+  if (n) { edited(false); autoChanged(); }
+}
+
 void ArrangeScreen::recStep(double beat, bool force) {
   if (!fRec.active || !fSong) return;
   if (fRec.trim) {

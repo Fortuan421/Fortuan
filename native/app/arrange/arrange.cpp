@@ -909,6 +909,8 @@ bool ArrangeScreen::openSong(std::unique_ptr<song::Song> s, const Adopted* now) 
   if (autoEd) autoEd->finish(true);
   if (fAudioBar) fAudioBar->close();
   if (inClip) inClip->close();
+  padsEnd();
+  fPadMoves.drop();
   if (playing() && !now) fEngine->stop();
   fSlotRec.drop();
   if (fPiano && !fPiano->clipId.empty()) fPiano->close();
@@ -1897,6 +1899,7 @@ bool ArrangeScreen::tick(double now) {
         if (fRec.active) recStep(fEdge);
       } else recEnd(fEdge);
     }
+    padsStep(fEdge, pl && !alone && !only);
     if (!pl && !fClipW.key.empty()) clipWriteEnd();
     // follow (the web app's five ways). "page" is one full redraw per page; the others scroll every frame while playing
     float x = float((b - fV.x0) * fV.ppb), w = timelineWidth();

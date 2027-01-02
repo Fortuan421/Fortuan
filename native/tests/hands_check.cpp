@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <string>
 #include "../engine/core/mod_graph.h"
+#include "../engine/core/mod_watch.h"
 using namespace al;
 static int fails = 0, total = 0;
 static void check(const std::string& n, bool ok, double v) { total++; if (!ok) fails++; printf("%s %-90s %.6g\n", ok ? "ok  " : "FAIL", n.c_str(), v); }
@@ -54,5 +55,18 @@ int main() {
         ModGraph::Lane la; la.node = 0; la.routes.push_back({i, 1}); A.lanes.push_back(la); B.lanes.push_back(la); A.nameSource(i, "x"); B.nameSource(j, "x"); A.seal(); B.seal(); *A.src[(size_t)i].ear = wild;
         ModGraph::Now t; check("the engine reads what the song kept", std::fabs(.5 + A.valueOf(i, t) - .9) < .02, .5 + A.valueOf(i, t)); B.carryFrom(A); check("an edit while playing does not jump", A.valueOf(i, t) == B.valueOf(j, t), B.valueOf(j, t)); }
     { double s = 0; hands::Ear e = mid; const int n = 200000; const auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < n; i++) { e.step(true, .2, 90, 2.67); s += hands::read(L, e.f, .5, .4); } const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n; printf("info %d moments: %.2f microseconds a block (%g)\n", (int)L.size(), us, s); check("a full memory costs less than 20 microseconds a block", us < 20, us); }
+    {   // the pads let a knob go again, and leave for the take what they did
+        hands::Ear e; const double dt = 128 / 48.0; e.note(1, 80); double up = 0; for (int i = 0; i < 15; i++) { e.step(false, 0, 90, dt); e.stir(dt); up = e.awake; } check("the pads have the knob 40 ms after a hit", up > .98, up);
+        for (int i = 0; i < 1800; i++) { e.step(false, 0, 90, dt); e.stir(dt); } check("and let it go when nobody plays any more", e.awake == 0, e.awake);
+        ModTape t; uint64_t at = 0; ModTape::Move m; std::vector<ModTape::Move> got; auto v = [](double b) { return .5 + (b < 2 ? .3 * b / 2 : .3); };
+        for (int i = 0; i <= 1000; i++) t.step(i * .005, v(i * .005), .5, i > 0 && i < 1000);
+        while (t.read(at, m)) got.push_back(m);
+        double worst = 0; for (double b = .01; b < 4.99; b += .003) for (size_t i = 1; i < got.size(); i++) if (got[i].b >= b) { const auto &p = got[i - 1], &q = got[i]; worst = std::max(worst, std::fabs(p.v + (q.v - p.v) * (b - p.b) / std::max(1e-9, q.b - p.b) - v(b))); break; }
+        check("the take can follow every move", worst < 2e-3 && got.front().kind == ModTape::START && got.back().kind == ModTape::END && got.back().v == .5, worst);
+        check("and a knob that stands still costs nothing", got.size() < 410, (double)got.size());
+        got.clear(); for (double b : {3.9, 3.95, 0., .05}) t.step(b, .8, .5, true); while (t.read(at, m)) got.push_back(m);
+        check("the loop's wrap starts anew, and the end before it stays", got.size() == 3 && got[1].b == 3.95 && got[2].kind == ModTape::START && got[2].b == 0, (double)got.size());
+        for (int i = 0; i < 20000; i++) t.step(1 + i * .005, i & 1, .5, true); int n = 0; bool ok = true; while (t.read(at, m)) { n++; ok = ok && (m.v == 0 || m.v == 1); } check("a reader that came late gets the newest ones", ok && n > 3000 && n < 4096, n);
+    }
     printf("hands_check: %s %d/%d\n", fails ? "FAIL" : "PASS", total - fails, total); return fails ? 1 : 0;
 }

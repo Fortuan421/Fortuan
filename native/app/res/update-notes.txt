@@ -1305,3 +1305,4 @@ v1.773 Hit detection, the loudness map and the sample browser's listening (key, 
 v1.770 Long audio clips get their waveform (peaks, bands and loudness body) from 421Thalamus now, off the screen thread, with the same picture as before (needs the new app build; the page computes it as before otherwise).
 v1.766 The tabs above the devices are now off by default (more room); turn them on in Settings > Layout > Panels > Device tabs.
 v1.879 [new Playing] Your playing hears Shapeshift. Listens to: its track, or hits on the pads that play a song.
+v1.880 [new Playing] Takes keep pad moves. What Shapeshift pads did to a knob becomes its automation, so exports match.

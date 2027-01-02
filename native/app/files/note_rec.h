@@ -59,6 +59,7 @@ class NoteRec {
   std::vector<std::string> write(song::Song& s, bool final = false, double beat = 0, int pass = 0);
   // the undo step of this recording: call before other changes that belong to it (the audio takes), then finish()
   void joinUndo(song::Song& s);
+  bool joined(song::Song& s) const { return fMine && s.store().seq() == fSeq; }  // the newest undo step is this recording's
   void wrote(song::Song& s);   // after such a change
   void finish(song::Song& s, const std::string& label);
   const std::vector<RecNote>& notes() const { return fNotes; }  // not in the song yet (drawn over the timeline)

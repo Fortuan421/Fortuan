@@ -496,6 +496,10 @@ void FileServices::startNotes() {
   const double from = fArr->playing() ? fArr->beatNow() : fArr->cursor();
   if (!fPiece) { fLoopOn = s.loopOn; fLoopA = s.loopA; fLoopB = s.loopB; }
   fNotes.begin(from, fLoopOn, fLoopA, fLoopB);
+  fArr->padsEnd();
+  fArr->padMoves().start(s, from);
+  fArr->padMoves().forTake = true;
+  fPadKnobs = 0;
   fTakes = 0;
   if (fPunch) fNotes.punch(fLoopA, fLoopB);
   fPass = 0;
@@ -526,6 +530,7 @@ void FileServices::toggleRecord() {
     const auto writeNotes = [this, now, pass] {
       if (auto* song = fArr->song(); song && song == fRecSong) {
         fNotes.write(*song, true, now, pass);
+        keepPads(*song, true);
         if (fFixDone && !fLoopOn) fNotes.fitClips(*song, song->sigs.pos(song->sigs.nearestBar(fFixFrom) + 1e-6).start, now);
       }
     };
@@ -709,6 +714,23 @@ void FileServices::placeTakes(const Json& takes, int& n, int& first, std::string
   }
 }
 
+// what the Shapeshift pads did to knobs: automation, in the take's undo step
+void FileServices::keepPads(song::Song& s, bool all) {
+  song::PadMoves& p = fArr->padMoves();
+  if (!p.forTake) return;
+  song::PadMoves::Until u;
+  u.all = all;
+  if (fLoopOn) u.loop = fLoopB - fLoopA;
+  if (fPunch) { u.from = fLoopA; u.to = fLoopB; }
+  const bool mine = fNotes.joined(s);
+  fNotes.joinUndo(s);
+  s.amendNext(false);
+  const int n = p.keep(s, u, mine);
+  if (n) { fNotes.wrote(s); fArr->edited(false); fArr->autoChanged(); }
+  if (all) p.drop();
+  fPadKnobs = std::max(fPadKnobs, n);
+}
+
 void FileServices::endRecord(int takes, int first, const std::string& err) {
   fRec = RecOff;
   if (std::exchange(fPiece, false)) fArr->restLoop(false);
@@ -716,11 +738,13 @@ void FileServices::endRecord(int takes, int first, const std::string& err) {
   if (!fWasPlaying && fArr->playing()) { if (fDiscard) fArr->stop(); else fArr->pressStop(); }
   song::Song* s = fArr->song();
   const int notes = s == fRecSong ? fNotes.written() : 0;
-  if (s && s == fRecSong) fNotes.finish(*s, takes && notes ? "Record" : takes ? (takes == 1 ? "Record a take" : "Record takes") : "Record notes");
-  const bool away = fDiscard && (takes || notes);
+  if (fArr->padMoves().forTake) fArr->padMoves().drop();
+  const int knobs = s == fRecSong ? std::exchange(fPadKnobs, 0) : 0;
+  if (s && s == fRecSong) fNotes.finish(*s, knobs && !takes && !notes ? "Record automation" : takes && notes ? "Record" : takes ? (takes == 1 ? "Record a take" : "Record takes") : "Record notes");
+  const bool away = fDiscard && (takes || notes || knobs);
   fDiscard = false;
   if (away) { fArr->undo(); first = -1; }  // the whole recording is one undo step: Redo brings it back
-  else if (takes || notes) fArr->edited(true);
+  else if (takes || notes || knobs) fArr->edited(true);
   else fArr->timeline()->invalidate();
   int et, ec;
   if (!away && fEarly >= 0.5 && s && s->findClip(fEarlyClip, et, ec)) fArr->select({fEarlyClip}, false);  // its early sound shows
@@ -729,7 +753,7 @@ void FileServices::endRecord(int takes, int first, const std::string& err) {
   if (auto f = std::move(onRecorded)) { onRecorded = nullptr; f(first); }
   if (away) { fWin.notify("The recording was thrown away. Redo brings it back", 0); return; }
   const int made = std::max(fTakes, fNotes.takes());
-  const std::string what = (takes ? count(takes, "take") : "") + (takes && notes ? " and " : "") + (notes ? count(notes, "note") : "");
+  const std::string what = (takes ? count(takes, "take") : "") + (takes && notes ? " and " : "") + (notes ? count(notes, "note") : "") + (knobs ? (takes || notes ? ", and the pads' moves of " : "the pads' moves of ") + count(knobs, "knob") : "");
   if (!err.empty() && !takes) fWin.notify((notes ? "Recorded " + what + ". " : "") + "Recording stopped. " + err, 3);
   else if (takes && !fSound) fWin.notify("Recorded " + what + ", but the input was silent. Check it in Settings > Audio, and the microphone's own switch.", 2);
   else if (made > 1) fWin.notify("Recorded. Track has " + std::to_string(made) + " takes: drag across a take lane to use that part, click it for all of it", 1);
@@ -741,6 +765,7 @@ void FileServices::endRecord(int takes, int first, const std::string& err) {
 void FileServices::writePass(bool) {
   song::Song* s = fArr->song();
   fNotes.readPitches(fArr->engine());
+  keepPads(*s, false);
   const std::vector<std::string> ids = fNotes.write(*s);
   if (ids.empty()) return;
   fArr->edited(false);
